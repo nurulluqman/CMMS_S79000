@@ -504,6 +504,22 @@ php artisan view:cache
 npm run build
 ```
 
+### Cloudflare Tunnel / reverse proxy
+
+The application trusts forwarded proxy headers (`bootstrap/app.php`), so HTTPS tunnel requests generate HTTPS asset URLs, redirects and cookies.
+
+When running two local copies (for example a developer copy and a public demo), give each copy its own `APP_URL` and `SESSION_COOKIE` so sessions do not collide on `127.0.0.1`:
+
+```dotenv
+# Developer copy
+APP_URL=http://127.0.0.1:8001
+SESSION_COOKIE=aab_cmms_dev
+
+# Public copy
+APP_URL=https://your-tunnel.trycloudflare.com
+SESSION_COOKIE=aab_cmms_public
+```
+
 ### Before go-live
 
 - Change every demo password.
