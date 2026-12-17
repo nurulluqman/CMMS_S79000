@@ -96,7 +96,7 @@ Open <http://127.0.0.1:8000> and sign in with one of the demo accounts.
 | Environment | URL | Notes |
 |---|---|---|
 | Developer copy | <http://127.0.0.1:8001/login> | Local development on port `8001` |
-| Public demo | <https://max-corp-disturbed-respondents.trycloudflare.com/login> | Cloudflare quick tunnel to the public copy on port `8000` |
+| Public demo | <https://congratulations-blair-dial-avoiding.trycloudflare.com/login> | Cloudflare quick tunnel to the public copy on port `8000` |
 
 > The public demo URL is a temporary Cloudflare quick tunnel. It will change when the `cloudflared` process is restarted. For a permanent public URL, use a Cloudflare Named Tunnel with your own domain.
 
