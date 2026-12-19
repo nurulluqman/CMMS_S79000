@@ -12,9 +12,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Trust Cloudflare Tunnel / reverse-proxy forwarding headers so
-        // HTTPS tunnel requests generate HTTPS URLs and redirects.
-        $middleware->trustProxies(at: '*');
+        // Trusted reverse proxies are configured with TRUSTED_PROXIES (see
+        // config/trustedproxy.php) so direct public requests cannot spoof
+        // forwarded headers. Use 127.0.0.1 for a local Cloudflare Tunnel.
 
         $middleware->web(append: [
             \App\Http\Middleware\HandleInertiaRequests::class,

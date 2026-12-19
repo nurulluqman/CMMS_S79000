@@ -96,9 +96,9 @@ Open <http://127.0.0.1:8000> and sign in with one of the demo accounts.
 | Environment | URL | Notes |
 |---|---|---|
 | Developer copy | <http://127.0.0.1:8001/login> | Local development on port `8001` |
-| Public demo | <https://congratulations-blair-dial-avoiding.trycloudflare.com/login> | Cloudflare quick tunnel to the public copy on port `8000` |
+| Public demo | <https://similar-remark-able-casino.trycloudflare.com/login> | Cloudflare quick tunnel to the public copy on port `8000` |
 
-> The public demo URL is a temporary Cloudflare quick tunnel. It will change when the `cloudflared` process is restarted. For a permanent public URL, use a Cloudflare Named Tunnel with your own domain.
+> The public demo URL is a temporary Cloudflare quick tunnel to the running local copy. It can stop or change when `cloudflared`/the host restarts. For a permanent link that stays online when this laptop is off, deploy the Docker stack to a VPS as described in **[DEPLOYMENT.md](DEPLOYMENT.md)**.
 
 For frontend hot reload during development:
 
@@ -478,6 +478,24 @@ The UI was also smoke-tested with a headless browser across every route and thro
 
 ## 11. Production notes
 
+### 24/7 public deployment (VPS + Docker)
+
+For a public link that stays online when the laptop is switched off, deploy the included Docker stack to an always-on VPS. It runs the app with FrankenPHP (PHP 8.4 + Caddy automatic HTTPS), MySQL 8.4, Redis, a queue worker and the scheduler; `php artisan serve` and Cloudflare Quick Tunnel are not used.
+
+See **[DEPLOYMENT.md](DEPLOYMENT.md)** for the full step-by-step guide (VPS setup, domain/DNS, secrets, first deploy, seeding, updates, backups and troubleshooting). The short version on an Ubuntu VPS with Docker installed:
+
+```bash
+git clone https://github.com/nurulluqman/CMMS_S79000.git /opt/aab-cmms
+cd /opt/aab-cmms
+cp .env.production.example .env   # set APP_URL, DB/Redis passwords
+docker compose build app
+docker compose run --rm --no-deps app php artisan key:generate --show   # paste into APP_KEY
+docker compose up -d --build
+docker compose exec app php artisan db:seed --force   # first deploy only (demo data)
+```
+
+The stack uses persistent Docker volumes for MySQL, Redis, uploaded attachments and Caddy certificates, and `restart: unless-stopped` so it comes back after a VPS reboot.
+
 ### MySQL 8
 
 Update `.env`:
@@ -515,7 +533,11 @@ npm run build
 
 ### Cloudflare Tunnel / reverse proxy
 
-The application trusts forwarded proxy headers (`bootstrap/app.php`), so HTTPS tunnel requests generate HTTPS asset URLs, redirects and cookies.
+Trusted proxies are configured through `TRUSTED_PROXIES` (see `config/trustedproxy.php`); forwarded headers are ignored when it is empty, so direct public requests cannot spoof `X-Forwarded-*` headers.
+
+- **Local Cloudflare Quick Tunnel:** `TRUSTED_PROXIES=127.0.0.1`
+- **Direct VPS with FrankenPHP/Caddy (Docker):** leave empty
+- **Behind a reverse proxy/CDN:** list its IPs/CIDRs, or `*` only when the app cannot be reached directly
 
 When running two local copies (for example a developer copy and a public demo), give each copy its own `APP_URL` and `SESSION_COOKIE` so sessions do not collide on `127.0.0.1`:
 
@@ -524,9 +546,10 @@ When running two local copies (for example a developer copy and a public demo), 
 APP_URL=http://127.0.0.1:8001
 SESSION_COOKIE=aab_cmms_dev
 
-# Public copy
+# Public copy (local Cloudflare Quick Tunnel)
 APP_URL=https://your-tunnel.trycloudflare.com
 SESSION_COOKIE=aab_cmms_public
+TRUSTED_PROXIES=127.0.0.1
 ```
 
 ### Before go-live

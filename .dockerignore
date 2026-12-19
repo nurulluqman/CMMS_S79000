@@ -1,0 +1,31 @@
+# Git and local runtime data
+.git
+.github
+.gitignore
+.env
+.env.*
+S79000_CMMS
+
+# Dependencies and build output
+vendor
+node_modules
+public/build
+public/hot
+public/storage
+
+# Local databases, tests and caches
+database/*.sqlite
+database/*.sqlite-*
+tests
+phpunit.xml
+.phpunit.result.cache
+.phpunit.cache
+
+# Logs and runtime storage
+*.log
+bootstrap/cache/*.php
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/testing/*
+storage/framework/views/*.php
