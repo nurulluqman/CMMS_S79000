@@ -15,8 +15,8 @@ The UI is branded for AAB Shipyard and is designed around real yard workflows: c
 | Styling | Tailwind CSS + Lucide icons | Same |
 | Build | Vite | Vite |
 | Database | SQLite (`database/database.sqlite`) | MySQL 8 |
-| Cache / sessions | Database | Redis |
-| Queue | Database (sync for demo) | Redis |
+| Cache / sessions | Database | File (InfinityFree) or Redis (VPS) |
+| Queue | Database (sync for demo) | Sync (InfinityFree) or Redis (VPS) |
 | Auth | Laravel session auth, Spatie Permission | Same |
 | Audit | Spatie Activity Log v5 | Same |
 
@@ -95,10 +95,10 @@ Open <http://127.0.0.1:8000> and sign in with one of the demo accounts.
 
 | Environment | URL | Notes |
 |---|---|---|
+| **Public demo (24/7)** | <https://cmms-s79000.infinityfree.me/login> | Hosted on InfinityFree shared hosting; laptop can be off and no `php artisan serve` is needed |
 | Developer copy | <http://127.0.0.1:8001/login> | Local development on port `8001` |
-| Public demo | <https://similar-remark-able-casino.trycloudflare.com/login> | Cloudflare quick tunnel to the public copy on port `8000` |
 
-> The public demo URL is a temporary Cloudflare quick tunnel to the running local copy. It can stop or change when `cloudflared`/the host restarts. For a permanent link that stays online when this laptop is off, deploy the Docker stack to a VPS as described in **[DEPLOYMENT.md](DEPLOYMENT.md)**.
+> The public demo runs on InfinityFree's servers, so it stays available when this laptop is off. See **[INFINITYFREE.md](INFINITYFREE.md)** for the shared-hosting layout, update process, backups and limits. For a self-hosted VPS deployment with Docker, MySQL and Redis, see **[DEPLOYMENT.md](DEPLOYMENT.md)**.
 
 For frontend hot reload during development:
 
@@ -478,9 +478,15 @@ The UI was also smoke-tested with a headless browser across every route and thro
 
 ## 11. Production notes
 
+### 24/7 public deployment (InfinityFree shared hosting)
+
+The current public link is **<https://cmms-s79000.infinityfree.me/login>**, hosted on InfinityFree free shared hosting. It stays online when the laptop is off and does not need `php artisan serve` or a tunnel. The app runs from `htdocs` with root `.htaccess` rewrites to `public/` and `/storage`, production Composer dependencies + Vite build, file sessions/cache, sync queue and MySQL 8.
+
+Free hosting limitations: no SSH/cron/queue/Redis/symlinks, daily hit/CPU/inode limits, and no uptime SLA. Updates are uploaded via FTP and database changes are imported via phpMyAdmin. See **[INFINITYFREE.md](INFINITYFREE.md)** for the full layout, update steps, backups and limits.
+
 ### 24/7 public deployment (VPS + Docker)
 
-For a public link that stays online when the laptop is switched off, deploy the included Docker stack to an always-on VPS. It runs the app with FrankenPHP (PHP 8.4 + Caddy automatic HTTPS), MySQL 8.4, Redis, a queue worker and the scheduler; `php artisan serve` and Cloudflare Quick Tunnel are not used.
+For a self-hosted public link with Redis, queue workers, scheduler and a controlled environment, deploy the included Docker stack to an always-on VPS. It runs the app with FrankenPHP (PHP 8.4 + Caddy automatic HTTPS), MySQL 8.4, Redis, a queue worker and the scheduler; `php artisan serve` and Cloudflare Quick Tunnel are not used.
 
 See **[DEPLOYMENT.md](DEPLOYMENT.md)** for the full step-by-step guide (VPS setup, domain/DNS, secrets, first deploy, seeding, updates, backups and troubleshooting). The short version on an Ubuntu VPS with Docker installed:
 
