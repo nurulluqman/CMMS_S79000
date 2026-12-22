@@ -4,7 +4,7 @@
 **Student:** S79000
 **Release verified:** 22 December 2026 (Asia/Kuala_Lumpur), synced from base commit `adf34e7` into the clean clone and released as `v1.0.0-level4`.
 **Release tag / commit:** `v1.0.0-level4` → `7d5a71bb98d168567837087c5a47fa92c5a3f3fb` on `main`, pushed to `git@github.com:nurulluqman/CMMS_S79000.git` on 22 December 2026. A follow-up documentation commit records this SHA; the owner remains responsible for final submission review and archive/checksum.
-**Follow-up hardening (23 December 2026):** closed-work-order mutation guards (HTTP 409), active-plan deletion guard, vendor-independent key command/docs corrections and basic accessibility labels; SQLite + PostgreSQL 17 suites each **88 passed / 537 assertions**, `npm run build` PASS. Changes are in the working tree pending owner review/commit/tag.
+**Follow-up hardening (23 December 2026):** closed-work-order mutation guards (HTTP 409), active-plan deletion guard, vendor-independent key command/docs corrections and basic accessibility labels; SQLite + PostgreSQL 17 suites each **88 passed / 537 assertions**, `npm run build` PASS. Committed as `280c283` on `main` (23 December 2026); follow-up tag/final archive remain owner decisions.
 
 > No passwords, API keys, production tokens or real vessel/crew data are recorded in this workbook. All operational data are synthetic.
 
@@ -109,16 +109,16 @@ No prompt transcripts with secrets are included. Exact model version beyond the 
 
 ## D2 Source and release
 
-- **D2 file/URL:** Synced to clean clone `/home/luqma/laravel/CMMS_S79000/S79000_CMMS` (the source working directory `/home/luqma/laravel/CMMS_S79000` has no `.git`); remote `git@github.com:nurulluqman/CMMS_S79000.git`, `main` at release tag/commit `v1.0.0-level4` = `7d5a71bb98d168567837087c5a47fa92c5a3f3fb`; base commit `adf34e7` preserved in history. Follow-up hardening working tree (23 Dec 2026) is pending owner review/commit/tag; final submission archive/checksum to be produced by owner after review.
+- **D2 file/URL:** Synced to clean clone `/home/luqma/laravel/CMMS_S79000/S79000_CMMS` (the source working directory `/home/luqma/laravel/CMMS_S79000` has no `.git`); remote `git@github.com:nurulluqman/CMMS_S79000.git`, `main` at release tag/commit `v1.0.0-level4` = `7d5a71bb98d168567837087c5a47fa92c5a3f3fb`; base commit `adf34e7` preserved in history. Follow-up hardening commit `280c283` (23 Dec 2026) is on `main`; follow-up tag and final submission archive/checksum remain owner decisions.
 - **Rubric link:** C2 C3 C5.
 - **Contents:** Laravel app, migrations, seeders, tests, `compose.yaml`, `Dockerfile`, `.env` examples with placeholders, `scripts/*`, `.agents` skill, docs/evidence. Lock files `composer.lock` and `package-lock.json` are included. Archive must exclude `.env`, `database/*.sqlite`, `vendor` (optional if install via Composer), `node_modules`, `public/build` (optional if build via npm), logs, dumps/backups and temp scripts.
-- **Hygiene:** run grep/archive inspection before submission; no credentials/tokens; earlier Git history credential exposure requires rotation/cleanup with owner approval (`docs/security/SECURITY.md`). Follow-up working tree has no `.env`/backup/credential changes; verify before owner commit.
+- **Hygiene:** run grep/archive inspection before submission; no credentials/tokens; earlier Git history credential exposure requires rotation/cleanup with owner approval (`docs/security/SECURITY.md`). Follow-up commit `280c283` has no `.env`/backup/credential changes.
 
 ## D3 Technical report
 
 - **D3 file/URL:** `docs/report/REPORT.md` (with supporting `docs/requirements/REQUIREMENTS.md`, `docs/architecture/DATA_MODEL.md`, `docs/ai/*`).
 - **Rubric link:** C1 C2 C4 (and cross-cuts C3/C6).
-- **Summary:** purpose/scope; architecture/ER/constraints; worked calendar/hours/dual examples and TC10 closure; AI tools/roles/skill/MCP/six template-field records and failures corrected; versions/tests/limitations; deployment/restore; evaluation/references/demo rehearsal. Updated with 23 Dec 2026 follow-up hardening (88/537 tests on SQLite and PostgreSQL; pending owner commit).
+- **Summary:** purpose/scope; architecture/ER/constraints; worked calendar/hours/dual examples and TC10 closure; AI tools/roles/skill/MCP/six template-field records and failures corrected; versions/tests/limitations; deployment/restore; evaluation/references/demo rehearsal. Updated with 23 Dec 2026 follow-up hardening (88/537 tests on SQLite and PostgreSQL; commit `280c283`).
 
 ## D4 User and deployment guides
 
@@ -130,7 +130,7 @@ No prompt transcripts with secrets are included. Exact model version beyond the 
 
 - **D5 files/URLs:** `docs/testing/TEST_REGISTER.md` (TC01–TC20 expected/observed/result/evidence), `docs/testing/TEST_RUN_2026-12-22.md` (exact runs, defect corrections, outputs), `docs/deployment/RESTORE_EVIDENCE.md`, scripts `scripts/postgres-backup.sh`, `postgres-restore.sh`, `verify-restore.sh`, tests under `tests/Feature`.
 - **Rubric link:** C6 C7.
-- **Headline observed results:** Release `7d5a71b`: SQLite **84 passed/500 assertions**; PostgreSQL 17 **84 passed/500 assertions**. Follow-up 23 Dec 2026 working tree: **88 passed/537 assertions** on SQLite and **88 passed/537 assertions** on PostgreSQL 17; `npm run build` PASS (release + follow-up after accessibility labels); persistence marker after `docker compose down`/`up -d` PASS; restore into separate empty database `RESTORE_DRILL=PASS` with Laravel read and HTTP login/dashboard on restored DB; clean Compose install/seed/login/HTTP full lifecycle PASS; read-only docs MCP PASS.
+- **Headline observed results:** Release `7d5a71b`: SQLite **84 passed/500 assertions**; PostgreSQL 17 **84 passed/500 assertions**. Follow-up 23 Dec 2026 commit `280c283`: **88 passed/537 assertions** on SQLite and **88 passed/537 assertions** on PostgreSQL 17; `npm run build` PASS (release + follow-up after accessibility labels); persistence marker after `docker compose down`/`up -d` PASS; restore into separate empty database `RESTORE_DRILL=PASS` with Laravel read and HTTP login/dashboard on restored DB; clean Compose install/seed/login/HTTP full lifecycle PASS; read-only docs MCP PASS.
 - **Failures corrected:** PostgreSQL hard-coded asset ID/order selection (tests fixed, rerun); dual baseline validation one-error return (controller fixed); restore script namespace escaping (script fixed, rerun).
 - **Not fully verified:** TC20 is partially verified — preserved InfinityFree public host live smoke PASS by owner browser (22 Dec 2026); Cloudflare authorised hostname/token pending; full live per-role browser screenshots/recording remain owner actions. Plain agent HTTP fetch hits InfinityFree provider JS challenge/TLS EOF, not an outage.
 
@@ -186,13 +186,13 @@ I confirm that this submission represents my individual work and understanding. 
 
 - **Student name and ID:** S79000 (owner to sign/date electronically as instructed).
 - **Signature or approved electronic declaration and date:** ____________________ (owner/student to complete at submission).
-- **Assessment reference and final commit SHA:** FE-MNA4003-S12026-2027; base `adf34e7`; release tag `v1.0.0-level4` = `7d5a71bb98d168567837087c5a47fa92c5a3f3fb` (pushed 22 Dec 2026); follow-up hardening working tree 23 Dec 2026 pending owner review/commit (SQLite + PostgreSQL each 88 passed/537 assertions). Owner to review final submission archive/checksum and record the final commit SHA.
+- **Assessment reference and final commit SHA:** FE-MNA4003-S12026-2027; base `adf34e7`; release tag `v1.0.0-level4` = `7d5a71bb98d168567837087c5a47fa92c5a3f3fb` (pushed 22 Dec 2026); follow-up commit `280c283` 23 Dec 2026 (SQLite + PostgreSQL each 88 passed/537 assertions). Owner to decide follow-up tag and final submission archive/checksum.
 - **Note on unverified items:** TC20 partially verified — InfinityFree public host live smoke PASS on 22 Dec 2026 (owner browser; `/up`, `/login`, Chief Engineer dashboard, `/.env` 404); Cloudflare public hostname/tunnel credential pending owner; live per-role screenshots/recording and credential rotation remain owner actions. These are explicitly declared, not hidden.
 
 | Deliverable | File or URL | Rubric link | Status in this package |
 |---|---|---|---|
 | D1 Hosted system | [https://cmms-s79000.infinityfree.me/login](https://cmms-s79000.infinityfree.me/login) (preserved; Level 4 deployed + owner browser smoke PASS 22 Dec 2026); local verified [http://127.0.0.1:8080/login](http://127.0.0.1:8080/login); Cloudflare deployment guide | C3 C5 C6 | InfinityFree live smoke PASS; Cloudflare public host owner action required; demo emails listed, passwords private |
-| D2 Source and release | Repository `git@github.com:nurulluqman/CMMS_S79000.git` `main`; release tag `v1.0.0-level4` = `7d5a71bb98d168567837087c5a47fa92c5a3f3fb`; base `adf34e7`; follow-up hardening working tree pending owner commit/tag | C2 C3 C5 | Code/migrations/seed/tests/docs committed and pushed for release; follow-up fixes pass 88/537 both DBs and await owner review/commit; no secrets; owner archive/checksum pending |
+| D2 Source and release | Repository `git@github.com:nurulluqman/CMMS_S79000.git` `main`; release tag `v1.0.0-level4` = `7d5a71bb98d168567837087c5a47fa92c5a3f3fb`; base `adf34e7`; follow-up commit `280c283` on `main` (follow-up tag pending owner decision) | C2 C3 C5 | Code/migrations/seed/tests/docs committed and pushed for release and follow-up; follow-up fixes pass 88/537 both DBs; no secrets; owner archive/checksum pending |
 | D3 Technical report | `docs/report/REPORT.md` (+ requirements/model docs) | C1 C2 C4 | Complete draft with honest C1–C9 status and references |
 | D4 User and deployment guides | `README.md`, `docs/report/USER_GUIDE.md`, `docs/deployment/CLOUDFLARE_DEPLOYMENT.md`, `docs/deployment/RESTORE_EVIDENCE.md`, `DEPLOYMENT.md`, `INFINITYFREE.md` | C5 C8 | Complete, tested instructions; owner to add final host details/screenshots if required |
 | D5 Test and recovery evidence | `docs/testing/TEST_REGISTER.md`, `docs/testing/TEST_RUN_2026-12-22.md`, `docs/deployment/RESTORE_EVIDENCE.md`, `scripts/*`, `tests/*` | C6 C7 | Release 84/500 + follow-up 88/537 tests on SQLite and PostgreSQL 17; restore PASS; TC20 partially verified (InfinityFree live smoke PASS; Cloudflare hostname/owner screenshots pending) |
@@ -202,7 +202,8 @@ I confirm that this submission represents my individual work and understanding. 
 ### Final review checklist
 
 - [x] Repository/package release references are consistent (base `adf34e7`; release tag `v1.0.0-level4` = `7d5a71bb98d168567837087c5a47fa92c5a3f3fb`; docs follow-up commit records SHA).
-- [ ] Owner review/commit/tag of 23 Dec 2026 follow-up hardening working tree (closed-order/active-plan guards, docs corrections; tests pass 88/537 on SQLite + PostgreSQL); final commit SHA to be recorded before archive.
+- [x] Follow-up hardening committed/pushed as `280c283` on `main` (closed-order/active-plan guards, docs corrections; tests pass 88/537 on SQLite + PostgreSQL).
+- [ ] Owner decision on follow-up tag and final submission archive/checksum.
 - [ ] Private assessor access works and is supplied through approved channel (owner to verify final host and deliver credentials privately; do not put them in archive).
 - [x] No passwords/API keys/production tokens in current tracked docs/code outside history caveat; demo passwords supplied via untracked env; verify archive before sending.
 - [x] Test register distinguishes expected vs observed results and includes honest failures/limitations.

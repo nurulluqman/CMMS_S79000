@@ -151,7 +151,7 @@ DB_DATABASE=aab_cmms_test DB_USERNAME="$DB_USERNAME" DB_PASSWORD="$DB_PASSWORD" 
 php artisan test --do-not-cache-result
 ```
 
-(Use values from your untracked `.env`; the example uses default Compose names only if configured.) Release `7d5a71b`: **84 passed (500 assertions)** on SQLite and **84 passed (500 assertions)** on PostgreSQL 17. Follow-up hardening working tree (23 Dec 2026, pending owner commit): **88 passed (537 assertions)** on both SQLite and PostgreSQL 17 — new closed-work-order immutability and active-plan deletion guards. See mapping to manual TC01–TC20 plus follow-up checks in `docs/testing/TEST_REGISTER.md` and commands/results in `docs/testing/TEST_RUN_2026-12-22.md` (including §9).
+(Use values from your untracked `.env`; the example uses default Compose names only if configured.) Release `7d5a71b`: **84 passed (500 assertions)** on SQLite and **84 passed (500 assertions)** on PostgreSQL 17. Follow-up hardening commit `280c283` (23 Dec 2026): **88 passed (537 assertions)** on both SQLite and PostgreSQL 17 — new closed-work-order immutability and active-plan deletion guards. See mapping to manual TC01–TC20 plus follow-up checks in `docs/testing/TEST_REGISTER.md` and commands/results in `docs/testing/TEST_RUN_2026-12-22.md` (including §9).
 
 ## Key project documentation
 

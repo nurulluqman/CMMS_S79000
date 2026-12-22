@@ -157,7 +157,7 @@ Script details and observed output are in `docs/deployment/RESTORE_EVIDENCE.md` 
 ## 9. Current verification status checklist
 
 - [x] Docker Compose config validates, build/up succeeds locally
-- [x] PostgreSQL 17 migrations/seed and test suite pass (release `7d5a71b`: 84 tests/500 assertions; 23 Dec 2026 follow-up working tree: 88 tests/537 assertions on SQLite and PostgreSQL 17)
+- [x] PostgreSQL 17 migrations/seed and test suite pass (release `7d5a71b`: 84 tests/500 assertions; 23 Dec 2026 follow-up commit `280c283`: 88 tests/537 assertions on SQLite and PostgreSQL 17)
 - [x] Persistence across restart verified (marker survives `down`/`up` without `-v`)
 - [x] Backup/restore verified into separate empty database; Laravel read + HTTP login on restored DB
 - [x] Clean install from documented steps verified; full HTTP lifecycle worked
