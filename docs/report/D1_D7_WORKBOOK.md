@@ -2,8 +2,8 @@
 
 **Reference:** FE-MNA4003-S12026-2027 • Semester 1 2026/2027  
 **Student:** S79000  
-**Release verified:** 22 December 2026 (Asia/Kuala_Lumpur), working tree based on clean-clone commit `adf34e7`.  
-**Final freeze:** owner to commit/tag and paste the final SHA before submission; no commit/tag was fabricated here because the development workspace has no `.git` directory and commit/push requires owner review.
+**Release verified:** 22 December 2026 (Asia/Kuala_Lumpur), synced from base commit `adf34e7` into the clean clone and released as `v1.0.0-level4`.  
+**Release tag / commit:** `v1.0.0-level4` → `7d5a71bb98d168567837087c5a47fa92c5a3f3fb` on `main`, pushed to `git@github.com:nurulluqman/CMMS_S79000.git` on 22 December 2026. A follow-up documentation commit records this SHA; the owner remains responsible for final submission review and archive/checksum.
 
 > No passwords, API keys, production tokens or real vessel/crew data are recorded in this workbook. All operational data are synthetic.
 
@@ -26,7 +26,7 @@
   - Local verified Docker origin: `http://127.0.0.1:8080/login` (loopback only).
   - Required Cloudflare hostname: placeholder `https://s79000-cmms.<approved-domain>/login`; **owner approval/domain/tunnel token still required**. No hostname was claimed live.
 - **Cost ceiling and institutional support:** No paid service purchased; project aims for zero-cost public demo via existing InfinityFree URL; always-on PostgreSQL/Docker origin host requires owner/lecturer-approved infrastructure (costs/quotas to be recorded by owner, including Docker Desktop education licensing [T35] if applicable).
-- **Milestone dates and final release reference:** Verification/deliverable batch completed 22 Dec 2026; base clean clone `adf34e7`; final commit/tag/SHA to be recorded on owner freeze after review.
+- **Milestone dates and final release reference:** Verification/deliverable batch completed 22 Dec 2026; base clean clone `adf34e7`; release tag `v1.0.0-level4` = `7d5a71bb98d168567837087c5a47fa92c5a3f3fb` pushed to GitHub; final submission archive/checksum remains owner action.
 - **Declaration:** Project uses synthetic demonstration data; invented maintenance intervals are identified; implementation and evidence were verified with tests and observed runs; remaining external actions are stated honestly.
 
 ---
@@ -108,7 +108,7 @@ Each record includes review performed, changes, observed results and limitations
 
 ## D2 Source and release
 
-- **D2 file/URL:** Working repository `/home/luqma/laravel/CMMS_S79000`; clean clone reference at `/home/luqma/laravel/CMMS_S79000/S79000_CMMS` remained at base commit `adf34e7` and was not overwritten. Final release commit/tag/archive to be frozen by owner after review; working tree contains changes described in this package. Distribution/source address to be inserted by owner at submission.
+- **D2 file/URL:** Synced to clean clone `/home/luqma/laravel/CMMS_S79000/S79000_CMMS` (the source working directory `/home/luqma/laravel/CMMS_S79000` has no `.git`); remote `git@github.com:nurulluqman/CMMS_S79000.git`, `main` at release tag/commit `v1.0.0-level4` = `7d5a71bb98d168567837087c5a47fa92c5a3f3fb`; base commit `adf34e7` preserved in history. Final submission archive/checksum to be produced by owner after review.
 - **Rubric link:** C2 C3 C5.
 - **Contents:** Laravel app, migrations, seeders, tests, `compose.yaml`, `Dockerfile`, `.env` examples with placeholders, `scripts/*`, `.agents` skill, docs/evidence. Lock files `composer.lock` and `package-lock.json` are included. Archive must exclude `.env`, `database/*.sqlite`, `vendor` (optional if install via Composer), `node_modules`, `public/build` (optional if build via npm), logs, dumps/backups and temp scripts.
 - **Hygiene:** run grep/archive inspection before submission; no credentials/tokens; earlier Git history credential exposure requires rotation/cleanup with owner approval (`docs/security/SECURITY.md`).
@@ -148,7 +148,7 @@ Each record includes review performed, changes, observed results and limitations
 
 ### Deployment recovery fields
 
-- **Release tag, commit SHA and deployed hostname:** base `adf34e7`; final commit/tag/SHA to be recorded on owner freeze. Deployed hostname: preserved InfinityFree `cmms-s79000.infinityfree.me` (Level 4 release deployed + owner browser smoke PASS 22 Dec 2026); local verified `127.0.0.1:8080`; Cloudflare authorised hostname pending.
+- **Release tag, commit SHA and deployed hostname:** base `adf34e7`; release tag `v1.0.0-level4` = `7d5a71bb98d168567837087c5a47fa92c5a3f3fb` pushed to `origin/main` on 22 Dec 2026. Deployed hostname: preserved InfinityFree `cmms-s79000.infinityfree.me` (Level 4 release deployed + owner browser smoke PASS 22 Dec 2026); local verified `127.0.0.1:8080`; Cloudflare authorised hostname pending.
 - **Host, framework, Docker and PostgreSQL versions:** Laravel 12.77.0; PHP 8.4.23 host/8.4.29 container; Docker 29.9.2, Compose v5.6.1; `postgres:17-alpine` (17.12); `redis:7-alpine` (7.4.12); Node v22.23.5/npm 10.9.9; FrankenPHP image `dunglas/frankenphp:1-php8.4`.
 - **Cloudflare route and origin service:** Named Tunnel published application route (hostname placeholder `s79000-cmms.<approved-domain>`) → `http://app:80` on fixed private subnet `172.28.0.0/16`; `auto_https off` at origin Caddy, Cloudflare edge TLS; `TRUSTED_PROXIES=172.28.0.0/16`, secure cookies, `APP_URL` HTTPS. Not live yet.
 - **Clean startup and migration procedure:** `cp .env.production.example .env` → fill private secrets incl. `APP_KEY`, DB/Redis/demo passwords → `docker compose config --quiet` → `docker compose up --build -d` (migrate runs automatically) → `docker compose exec -T app php artisan db:seed --force` → `curl -fsS http://127.0.0.1:8080/up`. Verified TC19.
@@ -184,13 +184,13 @@ I confirm that this submission represents my individual work and understanding. 
 
 - **Student name and ID:** S79000 (owner to sign/date electronically as instructed).
 - **Signature or approved electronic declaration and date:** ____________________ (owner/student to complete at submission).
-- **Assessment reference and final commit SHA:** FE-MNA4003-S12026-2027; base `adf34e7`; final SHA/tag pending owner freeze ____________________ (do not submit until recorded).
+- **Assessment reference and final commit SHA:** FE-MNA4003-S12026-2027; base `adf34e7`; release tag `v1.0.0-level4` = `7d5a71bb98d168567837087c5a47fa92c5a3f3fb` (pushed 22 Dec 2026). Owner to review final submission archive/checksum.
 - **Note on unverified items:** TC20 partially verified — InfinityFree public host live smoke PASS on 22 Dec 2026 (owner browser; `/up`, `/login`, Chief Engineer dashboard, `/.env` 404); Cloudflare public hostname/tunnel credential pending owner; live per-role screenshots/recording and credential rotation remain owner actions. These are explicitly declared, not hidden.
 
 | Deliverable | File or URL | Rubric link | Status in this package |
 |---|---|---|---|
 | D1 Hosted system | `https://cmms-s79000.infinityfree.me/login` (preserved; Level 4 deployed + owner browser smoke PASS 22 Dec 2026); local verified `http://127.0.0.1:8080/login`; Cloudflare deployment guide | C3 C5 C6 | InfinityFree live smoke PASS; Cloudflare public host owner action required; credentials private |
-| D2 Source and release | Working tree `/home/luqma/laravel/CMMS_S79000`; clean clone base `adf34e7`; final archive/SHA to owner freeze | C2 C3 C5 | Code/migrations/seed/tests/docs present; no secrets; final commit/tag pending |
+| D2 Source and release | Repository `git@github.com:nurulluqman/CMMS_S79000.git` `main`; release tag `v1.0.0-level4` = `7d5a71bb98d168567837087c5a47fa92c5a3f3fb`; base `adf34e7` | C2 C3 C5 | Code/migrations/seed/tests/docs committed and pushed; no secrets; owner archive/checksum pending |
 | D3 Technical report | `docs/report/REPORT.md` (+ requirements/model docs) | C1 C2 C4 | Complete draft with honest C1–C9 status and references |
 | D4 User and deployment guides | `README.md`, `docs/report/USER_GUIDE.md`, `docs/deployment/CLOUDFLARE_DEPLOYMENT.md`, `docs/deployment/RESTORE_EVIDENCE.md`, `DEPLOYMENT.md`, `INFINITYFREE.md` | C5 C8 | Complete, tested instructions; owner to add final host details/screenshots if required |
 | D5 Test and recovery evidence | `docs/testing/TEST_REGISTER.md`, `docs/testing/TEST_RUN_2026-12-22.md`, `docs/deployment/RESTORE_EVIDENCE.md`, `scripts/*`, `tests/*` | C6 C7 | 84/500 tests SQLite+PostgreSQL; restore PASS; TC20 partially verified (InfinityFree live smoke PASS; Cloudflare hostname/owner screenshots pending) |
@@ -199,10 +199,10 @@ I confirm that this submission represents my individual work and understanding. 
 
 ### Final review checklist
 
-- [x] Repository/package release references are consistent (`adf34e7` base; working-tree changes documented; final SHA to be filled on owner freeze).
+- [x] Repository/package release references are consistent (base `adf34e7`; release tag `v1.0.0-level4` = `7d5a71bb98d168567837087c5a47fa92c5a3f3fb`; docs follow-up commit records SHA).
 - [ ] Private assessor access works and is supplied through approved channel (owner to verify final host and deliver credentials privately; do not put them in archive).
 - [x] No passwords/API keys/production tokens in current tracked docs/code outside history caveat; demo passwords supplied via untracked env; verify archive before sending.
 - [x] Test register distinguishes expected vs observed results and includes honest failures/limitations.
 - [ ] Final public hostname screenshots/recording from second device captured after owner finishes Cloudflare/InfinityFree role checks (TC20 InfinityFree smoke already PASS; owner capture pending).
 - [x] Restore verified into separate empty DB; persistence verified; backup dump untracked.
-- [ ] Submission receipt and approved arrangements retained by student; final commit/tag/archive frozen and checksum recorded.
+- [ ] Submission receipt and approved arrangements retained by student; final submission archive/checksum still owner action (commit/tag already pushed).
