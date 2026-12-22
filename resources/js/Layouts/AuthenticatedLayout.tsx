@@ -175,10 +175,11 @@ function Sidebar({
                     </Link>
                     <button
                         type="button"
-                        className="rounded-md p-1 text-slate-400 hover:bg-white/10 hover:text-white lg:hidden"
+                        className="rounded-md p-1 text-slate-300 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-300 lg:hidden"
                         onClick={onClose}
+                        aria-label="Close navigation menu"
                     >
-                        <X className="h-5 w-5" />
+                        <X className="h-5 w-5" aria-hidden="true" />
                     </button>
                 </div>
 
@@ -191,7 +192,7 @@ function Sidebar({
 
                         return (
                             <div key={section.label}>
-                                <p className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-widest text-slate-500">
+                                <p className="mb-1.5 px-3 text-[11px] font-bold uppercase tracking-widest text-slate-400">
                                     {section.label}
                                 </p>
                                 <div className="space-y-0.5">
@@ -207,13 +208,13 @@ function Sidebar({
                                                 href={item.href}
                                                 onClick={onClose}
                                                 className={cn(
-                                                    'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition',
+                                                    'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-300',
                                                     active
-                                                        ? 'bg-teal-500/15 text-teal-300'
-                                                        : 'text-slate-400 hover:bg-white/5 hover:text-white',
+                                                        ? 'bg-teal-500/20 font-semibold text-teal-200 ring-1 ring-inset ring-teal-400/20'
+                                                        : 'text-slate-300 hover:bg-white/10 hover:text-white',
                                                 )}
                                             >
-                                                <Icon className="h-4 w-4 shrink-0" />
+                                                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                                                 {item.label}
                                             </Link>
                                         );
@@ -237,22 +238,22 @@ function Sidebar({
                             <span className="block truncate text-sm font-semibold text-white">
                                 {auth.user?.name}
                             </span>
-                            <span className="block truncate text-[11px] text-slate-400">
+                            <span className="block truncate text-xs font-medium text-teal-200">
                                 {auth.user?.roles?.[0] ?? 'User'}
                             </span>
                         </span>
-                        <Settings2 className="h-4 w-4 text-slate-500" />
+                        <Settings2 className="h-4 w-4 text-slate-400" />
                     </Link>
                     <Link
                         href="/logout"
                         method="post"
                         as="button"
-                        className="mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-400 transition hover:bg-red-500/10 hover:text-red-300"
+                        className="mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-300 transition hover:bg-red-500/15 hover:text-red-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300"
                     >
-                        <LogOut className="h-4 w-4" />
+                        <LogOut className="h-4 w-4" aria-hidden="true" />
                         Sign out
                     </Link>
-                    <p className="mt-2 px-3 text-[10px] text-slate-600">
+                    <p className="mt-2 px-3 text-[11px] text-slate-400">
                         {appName} · v1.0
                     </p>
                 </div>
@@ -306,15 +307,16 @@ export default function AuthenticatedLayout({
                         <button
                             type="button"
                             onClick={() => setSidebarOpen(true)}
-                            className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 lg:hidden"
+                            className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 lg:hidden"
+                            aria-label="Open navigation menu"
                         >
-                            <Menu className="h-5 w-5" />
+                            <Menu className="h-5 w-5" aria-hidden="true" />
                         </button>
                         <div>
-                            <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
+                            <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
                                 AAB Shipyard
                             </p>
-                            <h1 className="text-sm font-semibold text-slate-900">
+                            <h1 className="text-base font-bold text-slate-900">
                                 {activeLabel}
                             </h1>
                         </div>
@@ -322,10 +324,10 @@ export default function AuthenticatedLayout({
 
                     <div className="flex items-center gap-3">
                         <div className="hidden text-right sm:block">
-                            <p className="text-xs font-semibold text-slate-800">
+                            <p className="text-sm font-semibold text-slate-900">
                                 {auth.user?.name}
                             </p>
-                            <p className="text-[11px] text-slate-500">
+                            <p className="text-xs text-slate-600">
                                 {auth.user?.yard ?? 'AAB Shipyard'}
                                 {auth.user?.department
                                     ? ` · ${auth.user.department}`
@@ -334,7 +336,8 @@ export default function AuthenticatedLayout({
                         </div>
                         <Link
                             href="/profile"
-                            className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-900 text-xs font-bold text-white"
+                            aria-label="Open profile"
+                            className="flex h-9 w-9 items-center justify-center rounded-full bg-teal-600 text-xs font-bold text-white ring-2 ring-teal-100 transition hover:bg-teal-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
                         >
                             {initials(auth.user?.name)}
                         </Link>
@@ -351,10 +354,10 @@ export default function AuthenticatedLayout({
                 <div className="fixed bottom-5 right-5 z-[60] max-w-sm">
                     <div
                         className={cn(
-                            'flex items-start gap-3 rounded-xl border px-4 py-3 text-sm shadow-lg',
+                            'flex items-start gap-3 rounded-xl border px-4 py-3 text-sm font-medium shadow-lg',
                             toast.type === 'success'
-                                ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                                : 'border-red-200 bg-red-50 text-red-800',
+                                ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+                                : 'border-red-300 bg-red-50 text-red-900',
                         )}
                     >
                         <span className="mt-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-white/70 text-xs font-bold">
@@ -365,8 +368,9 @@ export default function AuthenticatedLayout({
                             type="button"
                             onClick={() => setToast(null)}
                             className="text-current opacity-60 hover:opacity-100"
+                            aria-label="Dismiss notification"
                         >
-                            <X className="h-4 w-4" />
+                            <X className="h-4 w-4" aria-hidden="true" />
                         </button>
                     </div>
                 </div>

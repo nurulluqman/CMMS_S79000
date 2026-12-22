@@ -100,7 +100,7 @@ Actual deployment record (22 Dec 2026):
    - keep server-side `/htdocs/.env` and `/htdocs/.htaccess` intact and private.
    - For larger updates, zip/extract with a temporary token-protected script and **delete archive and script immediately**.
 5. **Verify after deploy** from a second network/device:
-   - `https://cmms-s79000.infinityfree.me/login` and `/up`;
+   - [https://cmms-s79000.infinityfree.me/login](https://cmms-s79000.infinityfree.me/login) and [https://cmms-s79000.infinityfree.me/up](https://cmms-s79000.infinityfree.me/up);
    - login as Chief Engineer, Technician, Viewer with private credentials;
    - dashboard/plans/work-orders/inventory/reports; lifecycle and viewer-denied action;
    - attachment upload/delete; `/.env`, `/composer.json`, `/vendor/autoload.php`, `/artisan` return 404;

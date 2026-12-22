@@ -1,4 +1,4 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
 import { Pencil, Plus, ShieldCheck, Users } from 'lucide-react';
 import { FormEventHandler, useState } from 'react';
 import { useCan } from '@/Components/Can';
@@ -12,6 +12,7 @@ import {
     Input,
     Modal,
     PageHeader,
+    RowActionLink,
     Table,
     Td,
     Th,
@@ -82,10 +83,13 @@ export default function RolesIndex({ roles }: { roles: RoleRow[] }) {
                             <tr key={role.id} className="hover:bg-slate-50/70">
                                 <Td>
                                     <div className="flex items-center gap-2">
-                                        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
-                                            <ShieldCheck className="h-4 w-4" />
+                                        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-50 text-teal-700 ring-1 ring-inset ring-teal-100">
+                                            <ShieldCheck
+                                                className="h-4 w-4"
+                                                aria-hidden="true"
+                                            />
                                         </span>
-                                        <span className="text-xs font-semibold text-slate-900">
+                                        <span className="text-sm font-semibold text-slate-900">
                                             {role.name}
                                         </span>
                                     </div>
@@ -110,13 +114,13 @@ export default function RolesIndex({ roles }: { roles: RoleRow[] }) {
                                 </Td>
                                 <Td>
                                     <div className="flex items-center justify-end gap-1">
-                                        <Link
+                                        <RowActionLink
                                             href={`/settings/roles/${role.id}/edit`}
-                                            className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                                            title="Edit permissions"
+                                            tone="edit"
+                                            icon={Pencil}
                                         >
-                                            <Pencil className="h-4 w-4" />
-                                        </Link>
+                                            Edit permissions
+                                        </RowActionLink>
                                     </div>
                                 </Td>
                             </tr>

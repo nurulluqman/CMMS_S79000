@@ -188,6 +188,7 @@ class WorkOrderController extends Controller
     {
         $this->ensureCanView($request, $workOrder);
         abort_unless($request->user()->can('work_orders.update'), 403);
+        $this->ensureMutable($workOrder);
 
         $validated = $this->validated($request);
         $validated['updated_by'] = $request->user()->id;
@@ -375,6 +376,7 @@ class WorkOrderController extends Controller
     {
         $this->ensureCanView($request, $workOrder);
         abort_unless($request->user()->can('work_orders.update'), 403);
+        $this->ensureMutable($workOrder);
 
         $validated = $request->validate([
             'description' => ['required', 'string', 'max:500'],
@@ -393,6 +395,7 @@ class WorkOrderController extends Controller
         $this->ensureCanView($request, $workOrder);
         abort_unless($task->work_order_id === $workOrder->id, 404);
         abort_unless($request->user()->can('work_orders.update'), 403);
+        $this->ensureMutable($workOrder);
 
         $task->update([
             'is_completed' => ! $task->is_completed,
@@ -407,6 +410,7 @@ class WorkOrderController extends Controller
     {
         $this->ensureCanView($request, $workOrder);
         abort_unless($request->user()->can('work_orders.update'), 403);
+        $this->ensureMutable($workOrder);
 
         $validated = $request->validate([
             'user_id' => ['required', 'exists:users,id'],
@@ -427,6 +431,7 @@ class WorkOrderController extends Controller
     {
         $this->ensureCanView($request, $workOrder);
         abort_unless($request->user()->can('work_orders.update'), 403);
+        $this->ensureMutable($workOrder);
 
         $validated = $request->validate([
             'inventory_item_id' => ['required', 'exists:inventory_items,id'],
@@ -484,6 +489,7 @@ class WorkOrderController extends Controller
     {
         $this->ensureCanView($request, $workOrder);
         abort_unless($request->user()->can('work_orders.update'), 403);
+        $this->ensureMutable($workOrder);
 
         $request->validate([
             'file' => ['required', 'file', 'max:10240'],
@@ -507,6 +513,7 @@ class WorkOrderController extends Controller
         $this->ensureCanView($request, $workOrder);
         abort_unless($attachment->work_order_id === $workOrder->id, 404);
         abort_unless($request->user()->can('work_orders.update'), 403);
+        $this->ensureMutable($workOrder);
 
         Storage::disk('public')->delete($attachment->file_path);
         $attachment->delete();
@@ -517,6 +524,7 @@ class WorkOrderController extends Controller
     public function destroy(Request $request, WorkOrder $workOrder): RedirectResponse
     {
         abort_unless($request->user()->can('work_orders.delete'), 403);
+        $this->ensureMutable($workOrder);
 
         $workOrder->delete();
 
@@ -614,6 +622,13 @@ class WorkOrderController extends Controller
         });
 
         return back()->with('success', 'Work order closed. Maintenance plan baseline updated from actual completion details.');
+    }
+
+    private function ensureMutable(WorkOrder $workOrder): void
+    {
+        if ($workOrder->statusCode() === 'CLOSED') {
+            abort(409, 'Closed work orders are retained as immutable history and cannot be modified.');
+        }
     }
 
     private function ensureCanView(Request $request, WorkOrder $workOrder): void

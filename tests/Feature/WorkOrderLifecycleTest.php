@@ -12,7 +12,9 @@ use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderPart;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class WorkOrderLifecycleTest extends TestCase
@@ -409,6 +411,126 @@ class WorkOrderLifecycleTest extends TestCase
             'reference_type' => WorkOrder::class,
             'reference_id' => $workOrder->id,
         ]);
+    }
+
+    public function test_closed_work_order_is_immutable_through_direct_mutation_requests(): void
+    {
+        Storage::fake('public');
+
+        $chief = $this->chief();
+        $workOrder = WorkOrder::whereHas('status', fn ($q) => $q->where('code', 'CLOSED'))
+            ->orderBy('id')
+            ->firstOrFail();
+        $originalTitle = $workOrder->title;
+        $task = $workOrder->tasks()->create([
+            'sequence' => (int) $workOrder->tasks()->max('sequence') + 1,
+            'description' => 'Original closed task',
+        ]);
+        $attachment = $workOrder->attachments()->create([
+            'file_path' => 'work-orders/'.$workOrder->id.'/original.pdf',
+            'file_name' => 'original.pdf',
+            'mime_type' => 'application/pdf',
+            'uploaded_by' => $chief->id,
+        ]);
+        $item = InventoryItem::where('sku', 'SP-001')->firstOrFail();
+        $startingStock = (float) $item->current_stock;
+        $startingMovements = StockMovement::count();
+        $startingParts = WorkOrderPart::count();
+        $startingLabor = $workOrder->labor()->count();
+        $startingTasks = $workOrder->tasks()->count();
+        $startingAttachments = $workOrder->attachments()->count();
+
+        $this->actingAs($chief)->put("/work-orders/{$workOrder->id}", [
+            'title' => 'Tampered closed work order',
+        ])->assertStatus(409);
+
+        $this->actingAs($chief)->post("/work-orders/{$workOrder->id}/tasks", [
+            'description' => 'Injected task',
+        ])->assertStatus(409);
+
+        $this->actingAs($chief)->post("/work-orders/{$workOrder->id}/tasks/{$task->id}/toggle")
+            ->assertStatus(409);
+
+        $this->actingAs($chief)->post("/work-orders/{$workOrder->id}/labor", [
+            'user_id' => $chief->id,
+            'hours' => 1,
+            'hourly_rate' => 100,
+            'work_date' => now()->toDateString(),
+            'notes' => 'Injected labour',
+        ])->assertStatus(409);
+
+        $this->actingAs($chief)->post("/work-orders/{$workOrder->id}/parts", [
+            'inventory_item_id' => $item->id,
+            'quantity' => 1,
+        ])->assertStatus(409);
+
+        $this->actingAs($chief)->post("/work-orders/{$workOrder->id}/attachments", [
+            'file' => UploadedFile::fake()->create('tamper.pdf', 10, 'application/pdf'),
+        ])->assertStatus(409);
+
+        $this->actingAs($chief)->delete("/work-orders/{$workOrder->id}/attachments/{$attachment->id}")
+            ->assertStatus(409);
+
+        $this->actingAs($chief)->delete("/work-orders/{$workOrder->id}")->assertStatus(409);
+
+        $fresh = $workOrder->fresh();
+        $this->assertNotNull($fresh);
+        $this->assertSame('CLOSED', $fresh->statusCode());
+        $this->assertSame($originalTitle, $fresh->title);
+        $this->assertSame($startingTasks, $fresh->tasks()->count());
+        $this->assertFalse($task->fresh()->is_completed);
+        $this->assertSame($startingLabor, $fresh->labor()->count());
+        $this->assertSame($startingParts, WorkOrderPart::count());
+        $this->assertSame($startingAttachments, $fresh->attachments()->count());
+        $this->assertSame($startingStock, (float) $item->fresh()->current_stock);
+        $this->assertSame($startingMovements, StockMovement::count());
+        $this->assertDatabaseHas('work_orders', ['id' => $fresh->id, 'deleted_at' => null]);
+    }
+
+    public function test_assigned_technician_cannot_mutate_closed_work_order(): void
+    {
+        $tech = $this->technician();
+        $workOrder = WorkOrder::whereHas('status', fn ($q) => $q->where('code', 'CLOSED'))
+            ->where('assigned_to', $tech->id)
+            ->firstOrFail();
+        $originalTitle = $workOrder->title;
+        $task = $workOrder->tasks()->create([
+            'sequence' => (int) $workOrder->tasks()->max('sequence') + 1,
+            'description' => 'Original closed technician task',
+        ]);
+
+        $this->actingAs($tech)->put("/work-orders/{$workOrder->id}", [
+            'title' => 'Technician tampered closed work order',
+        ])->assertStatus(409);
+
+        $this->actingAs($tech)->post("/work-orders/{$workOrder->id}/tasks", [
+            'description' => 'Technician injected task',
+        ])->assertStatus(409);
+
+        $this->actingAs($tech)->post("/work-orders/{$workOrder->id}/tasks/{$task->id}/toggle")
+            ->assertStatus(409);
+
+        $this->assertSame($originalTitle, $workOrder->fresh()->title);
+        $this->assertFalse($task->fresh()->is_completed);
+        $this->assertDatabaseMissing('work_order_tasks', [
+            'work_order_id' => $workOrder->id,
+            'description' => 'Technician injected task',
+        ]);
+    }
+
+    public function test_viewer_is_forbidden_from_mutating_closed_work_order(): void
+    {
+        $viewer = $this->viewer();
+        $workOrder = WorkOrder::whereHas('status', fn ($q) => $q->where('code', 'CLOSED'))
+            ->firstOrFail();
+
+        $this->actingAs($viewer)->put("/work-orders/{$workOrder->id}", [
+            'title' => 'Viewer tampered closed work order',
+        ])->assertForbidden();
+
+        $this->actingAs($viewer)->delete("/work-orders/{$workOrder->id}")->assertForbidden();
+
+        $this->assertDatabaseHas('work_orders', ['id' => $workOrder->id, 'deleted_at' => null]);
     }
 
     public function test_meter_reading_decrease_is_rejected_without_explicit_correction(): void

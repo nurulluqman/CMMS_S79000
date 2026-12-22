@@ -2,7 +2,7 @@
 
 This is the Level 4 recommended origin-host design from the manual: **Docker Compose runs the Laravel/FrankenPHP app, PostgreSQL 17 and Redis on an approved always-on host; Cloudflare Tunnel publishes the app at an authorised student hostname under HTTPS.**
 
-> **Current release status (22 Dec 2026):** the Docker/PostgreSQL setup, clean install, migration/seed, full tests, persistence and restore were verified locally. The **public Cloudflare hostname is not live** because an authorised hostname, Cloudflare account/tunnel and host were not available in this session. The existing public demo URL `https://cmms-s79000.infinityfree.me/login` was preserved unchanged and the Level 4 release was deployed there on 22 Dec 2026 after verified backup/reset; owner browser checks confirmed `/up`, `/login`, Chief Engineer dashboard and `/.env` 404 (see `INFINITYFREE.md`).
+> **Current release status (22 Dec 2026):** the Docker/PostgreSQL setup, clean install, migration/seed, full tests, persistence and restore were verified locally. The **public Cloudflare hostname is not live** because an authorised hostname, Cloudflare account/tunnel and host were not available in this session. The existing public demo URL [https://cmms-s79000.infinityfree.me/login](https://cmms-s79000.infinityfree.me/login) was preserved unchanged and the Level 4 release was deployed there on 22 Dec 2026 after verified backup/reset; owner browser checks confirmed `/up`, `/login`, Chief Engineer dashboard and `/.env` 404 (see `INFINITYFREE.md`).
 
 ## 1. Architecture and data locations
 
@@ -47,9 +47,9 @@ Docker Desktop licensing/education terms should be confirmed for the host used (
 # From clean checkout
 cp .env.production.example .env
 chmod 600 .env
-# Generate an APP_KEY without writing secret values into tracked files:
-php artisan key:generate --show
-# Put the generated key into .env as APP_KEY=base64:...
+# Generate an APP_KEY without needing host vendor/ or writing secret values into tracked files:
+printf 'APP_KEY=base64:%s\n' "$(openssl rand -base64 32)"
+# Put the generated APP_KEY=base64:... line into .env
 # Fill private values in .env:
 #   APP_URL=https://s79000-cmms.<approved-domain>
 #   DB_PASSWORD=<strong unique password>
@@ -157,7 +157,7 @@ Script details and observed output are in `docs/deployment/RESTORE_EVIDENCE.md` 
 ## 9. Current verification status checklist
 
 - [x] Docker Compose config validates, build/up succeeds locally
-- [x] PostgreSQL 17 migrations/seed and 84-test suite (500 assertions) pass
+- [x] PostgreSQL 17 migrations/seed and test suite pass (release `7d5a71b`: 84 tests/500 assertions; 23 Dec 2026 follow-up working tree: 88 tests/537 assertions on SQLite and PostgreSQL 17)
 - [x] Persistence across restart verified (marker survives `down`/`up` without `-v`)
 - [x] Backup/restore verified into separate empty database; Laravel read + HTTP login on restored DB
 - [x] Clean install from documented steps verified; full HTTP lifecycle worked

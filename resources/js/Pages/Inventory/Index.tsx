@@ -17,10 +17,12 @@ import {
     Badge,
     Button,
     Card,
+    CodeBadge,
     EmptyState,
     LinkButton,
     PageHeader,
     Pagination,
+    RowActionLink,
     Select,
     StatCard,
     Table,
@@ -154,7 +156,7 @@ export default function InventoryIndex({
                                 }))
                             }
                             placeholder="Search SKU, name or bin location"
-                            className="block w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+                            className="block w-full rounded-lg border border-slate-400/80 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 shadow-sm placeholder:text-slate-500 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/30"
                         />
                     </div>
                     <Select
@@ -263,11 +265,14 @@ export default function InventoryIndex({
                                         }
                                     >
                                         <Td>
-                                            <Link href={`/inventory/${item.id}`}>
-                                                <span className="block text-xs font-semibold text-slate-900">
+                                            <Link
+                                                href={`/inventory/${item.id}`}
+                                                className="group block"
+                                            >
+                                                <CodeBadge tone="amber">
                                                     {item.sku}
-                                                </span>
-                                                <span className="block max-w-[240px] truncate text-xs text-slate-500">
+                                                </CodeBadge>
+                                                <span className="mt-1 block max-w-[240px] truncate text-xs font-medium text-slate-600 group-hover:text-teal-700">
                                                     {item.name}
                                                 </span>
                                             </Link>
@@ -297,22 +302,22 @@ export default function InventoryIndex({
                                         <Td>{formatCurrency(item.unit_cost)}</Td>
                                         <Td>{formatCurrency(item.stock_value)}</Td>
                                         <Td>
-                                            <div className="flex items-center justify-end gap-1">
-                                                <Link
+                                            <div className="flex items-center justify-end gap-1.5">
+                                                <RowActionLink
                                                     href={`/inventory/${item.id}`}
-                                                    className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                                                    title="View"
+                                                    tone="view"
+                                                    icon={Eye}
                                                 >
-                                                    <Eye className="h-4 w-4" />
-                                                </Link>
+                                                    View
+                                                </RowActionLink>
                                                 {can('inventory.update') && (
-                                                    <Link
+                                                    <RowActionLink
                                                         href={`/inventory/${item.id}/edit`}
-                                                        className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                                                        title="Edit"
+                                                        tone="edit"
+                                                        icon={Pencil}
                                                     >
-                                                        <Pencil className="h-4 w-4" />
-                                                    </Link>
+                                                        Edit
+                                                    </RowActionLink>
                                                 )}
                                             </div>
                                         </Td>

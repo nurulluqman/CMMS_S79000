@@ -16,6 +16,7 @@ import {
     Button,
     Card,
     Checkbox,
+    CodeBadge,
     EmptyState,
     Field,
     Input,
@@ -23,6 +24,7 @@ import {
     Modal,
     PageHeader,
     Pagination,
+    RowActionButton,
     Select,
     Table,
     Td,
@@ -209,8 +211,8 @@ export default function MasterDataIndex({
                             className={cn(
                                 'rounded-lg px-3 py-1.5 text-xs font-semibold transition',
                                 item.type === type
-                                    ? 'bg-slate-900 text-white'
-                                    : 'text-slate-600 hover:bg-slate-100',
+                                    ? 'bg-teal-600 text-white shadow-sm'
+                                    : 'text-slate-700 hover:bg-slate-100',
                             )}
                         >
                             {item.label}
@@ -232,7 +234,7 @@ export default function MasterDataIndex({
                                 setSearch(event.target.value)
                             }
                             placeholder={`Search ${config.label.toLowerCase()}`}
-                            className="block w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+                            className="block w-full rounded-lg border border-slate-400/80 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 shadow-sm placeholder:text-slate-500 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/30"
                         />
                     </div>
                     <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-600">
@@ -305,16 +307,16 @@ export default function MasterDataIndex({
                                         className="hover:bg-slate-50/70"
                                     >
                                         <Td>
-                                            <span className="text-xs font-semibold text-slate-900">
+                                            <CodeBadge tone="amber">
                                                 {item.code}
-                                            </span>
+                                            </CodeBadge>
                                         </Td>
                                         <Td>
-                                            <span className="block text-xs font-medium text-slate-800">
+                                            <span className="block text-sm font-semibold text-slate-800">
                                                 {item.name}
                                             </span>
                                             {item.description && (
-                                                <span className="block max-w-[320px] truncate text-[10px] text-slate-400">
+                                                <span className="block max-w-[320px] truncate text-xs text-slate-600">
                                                     {item.description}
                                                 </span>
                                             )}
@@ -345,32 +347,30 @@ export default function MasterDataIndex({
                                             </div>
                                         </Td>
                                         <Td>
-                                            <div className="flex items-center justify-end gap-1">
+                                            <div className="flex items-center justify-end gap-1.5">
                                                 {can(
                                                     'settings.master_data.manage',
                                                 ) && (
                                                     <>
-                                                        <button
-                                                            type="button"
+                                                        <RowActionButton
+                                                            tone="edit"
+                                                            icon={Pencil}
                                                             onClick={() =>
                                                                 openEdit(item)
                                                             }
-                                                            className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                                                            title="Edit"
                                                         >
-                                                            <Pencil className="h-4 w-4" />
-                                                        </button>
+                                                            Edit
+                                                        </RowActionButton>
                                                         {!item.is_system && (
-                                                            <button
-                                                                type="button"
+                                                            <RowActionButton
+                                                                tone="danger"
+                                                                icon={Trash2}
                                                                 onClick={() =>
                                                                     remove(item)
                                                                 }
-                                                                className="rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
-                                                                title="Delete"
                                                             >
-                                                                <Trash2 className="h-4 w-4" />
-                                                            </button>
+                                                                Delete
+                                                            </RowActionButton>
                                                         )}
                                                     </>
                                                 )}

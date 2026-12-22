@@ -119,6 +119,10 @@ class MaintenancePlanController extends Controller
     {
         abort_unless($request->user()->can('pm_plans.delete'), 403);
 
+        if (WorkOrder::where('maintenance_plan_id', $pmPlan->id)->open()->exists()) {
+            return back()->with('error', 'Maintenance plans with an active work order cannot be deleted.');
+        }
+
         $pmPlan->delete();
 
         return redirect()->route('pm-plans.index')->with('success', 'Maintenance plan deleted.');

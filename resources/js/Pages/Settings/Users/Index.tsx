@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import {
     Filter,
     Pencil,
@@ -15,10 +15,13 @@ import {
     Badge,
     Button,
     Card,
+    CodeBadge,
     EmptyState,
     LinkButton,
     PageHeader,
     Pagination,
+    RowActionButton,
+    RowActionLink,
     Select,
     Table,
     Td,
@@ -119,7 +122,7 @@ export default function UsersIndex({
                                 }))
                             }
                             placeholder="Search name, email or employee number"
-                            className="block w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+                            className="block w-full rounded-lg border border-slate-400/80 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 shadow-sm placeholder:text-slate-500 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/30"
                         />
                     </div>
                     <Select
@@ -195,14 +198,22 @@ export default function UsersIndex({
                                         className="hover:bg-slate-50/70"
                                     >
                                         <Td>
-                                            <span className="block text-xs font-semibold text-slate-900">
+                                            <span className="block text-sm font-semibold text-slate-900">
                                                 {user.name}
                                             </span>
-                                            <span className="block text-xs text-slate-500">
+                                            <span className="block text-xs text-slate-600">
                                                 {user.email}
                                             </span>
                                         </Td>
-                                        <Td>{user.employee_no ?? '—'}</Td>
+                                        <Td>
+                                            {user.employee_no ? (
+                                                <CodeBadge tone="slate">
+                                                    {user.employee_no}
+                                                </CodeBadge>
+                                            ) : (
+                                                '—'
+                                            )}
+                                        </Td>
                                         <Td>
                                             <div className="flex flex-wrap gap-1">
                                                 {user.roles.map((role) => (
@@ -219,7 +230,7 @@ export default function UsersIndex({
                                             <span className="block text-xs">
                                                 {user.yard ?? '—'}
                                             </span>
-                                            <span className="block text-[10px] text-slate-400">
+                                            <span className="block text-xs text-slate-600">
                                                 {user.department ?? ''}
                                             </span>
                                         </Td>
@@ -240,17 +251,17 @@ export default function UsersIndex({
                                             {user.last_login_at ?? 'Never'}
                                         </Td>
                                         <Td>
-                                            <div className="flex items-center justify-end gap-1">
+                                            <div className="flex items-center justify-end gap-1.5">
                                                 {can(
                                                     'settings.users.manage',
                                                 ) && (
-                                                    <Link
+                                                    <RowActionLink
                                                         href={`/settings/users/${user.id}/edit`}
-                                                        className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                                                        title="Edit"
+                                                        tone="edit"
+                                                        icon={Pencil}
                                                     >
-                                                        <Pencil className="h-4 w-4" />
-                                                    </Link>
+                                                        Edit
+                                                    </RowActionLink>
                                                 )}
                                                 {can(
                                                     'settings.users.manage',
@@ -258,16 +269,15 @@ export default function UsersIndex({
                                                     user.is_active &&
                                                     auth.user?.id !==
                                                         user.id && (
-                                                        <button
-                                                            type="button"
+                                                        <RowActionButton
+                                                            tone="danger"
+                                                            icon={UserX}
                                                             onClick={() =>
                                                                 deactivate(user)
                                                             }
-                                                            className="rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
-                                                            title="Deactivate"
                                                         >
-                                                            <UserX className="h-4 w-4" />
-                                                        </button>
+                                                            Deactivate
+                                                        </RowActionButton>
                                                     )}
                                             </div>
                                         </Td>

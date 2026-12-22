@@ -19,6 +19,7 @@ import {
     Card,
     CardBody,
     CardHeader,
+    CodeBadge,
     EmptyState,
     LinkButton,
     PageHeader,
@@ -101,6 +102,20 @@ export default function Dashboard({
     const can = useCan();
     const maxStatus = Math.max(...statusBreakdown.map((item) => item.total), 1);
     const maxCost = Math.max(...monthlyCost.map((item) => item.total), 1);
+    const statusBarTone = (code?: string | null) => {
+        switch (code) {
+            case 'OPEN':
+                return 'amber' as const;
+            case 'IN_PROGRESS':
+                return 'blue' as const;
+            case 'SUBMITTED':
+                return 'violet' as const;
+            case 'CLOSED':
+                return 'emerald' as const;
+            default:
+                return 'slate' as const;
+        }
+    };
 
     return (
         <AuthenticatedLayout>
@@ -239,12 +254,12 @@ export default function Dashboard({
                                         <Td>
                                             <Link
                                                 href={`/work-orders/${wo.id}`}
-                                                className="block"
+                                                className="group block"
                                             >
-                                                <span className="block text-xs font-semibold text-slate-900">
+                                                <CodeBadge tone="teal">
                                                     {wo.number}
-                                                </span>
-                                                <span className="block max-w-[220px] truncate text-xs text-slate-500">
+                                                </CodeBadge>
+                                                <span className="mt-1 block max-w-[220px] truncate text-xs font-medium text-slate-600 group-hover:text-teal-700">
                                                     {wo.title}
                                                 </span>
                                             </Link>
@@ -295,22 +310,23 @@ export default function Dashboard({
                         />
                         <CardBody className="space-y-3">
                             {statusBreakdown.length === 0 && (
-                                <p className="text-xs text-slate-500">
+                                <p className="text-sm text-slate-600">
                                     No data available.
                                 </p>
                             )}
                             {statusBreakdown.map((item) => (
                                 <div key={item.label}>
                                     <div className="mb-1 flex items-center justify-between gap-3 text-xs">
-                                        <span className="font-medium text-slate-600">
+                                        <span className="font-semibold text-slate-700">
                                             {item.label}
                                         </span>
-                                        <span className="font-semibold text-slate-900">
+                                        <span className="font-bold text-slate-900">
                                             {item.total}
                                         </span>
                                     </div>
                                     <ProgressBar
                                         value={(item.total / maxStatus) * 100}
+                                        tone={statusBarTone(item.code)}
                                     />
                                 </div>
                             ))}
@@ -324,7 +340,7 @@ export default function Dashboard({
                         />
                         <CardBody>
                             {monthlyCost.length === 0 ? (
-                                <p className="text-xs text-slate-500">
+                                <p className="text-sm text-slate-600">
                                     No cost data available.
                                 </p>
                             ) : (
@@ -387,10 +403,15 @@ export default function Dashboard({
                                     className="flex items-start justify-between gap-3 px-5 py-3"
                                 >
                                     <div>
-                                        <p className="text-xs font-semibold text-slate-900">
-                                            {plan.code} · {plan.name}
-                                        </p>
-                                        <p className="text-xs text-slate-500">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <CodeBadge tone="violet">
+                                                {plan.code}
+                                            </CodeBadge>
+                                            <p className="text-sm font-semibold text-slate-900">
+                                                {plan.name}
+                                            </p>
+                                        </div>
+                                        <p className="mt-1 text-xs text-slate-600">
                                             {plan.asset}
                                         </p>
                                     </div>
@@ -398,7 +419,7 @@ export default function Dashboard({
                                         <Badge tone="bg-red-50 text-red-700 ring-red-600/20">
                                             {formatDate(plan.next_due_at)}
                                         </Badge>
-                                        <p className="mt-1 text-[10px] text-slate-400">
+                                        <p className="mt-1 text-xs font-medium text-slate-600">
                                             {plan.priority}
                                         </p>
                                     </div>
@@ -437,19 +458,24 @@ export default function Dashboard({
                                     className="flex items-center justify-between gap-3 px-5 py-3"
                                 >
                                     <div>
-                                        <p className="text-xs font-semibold text-slate-900">
-                                            {item.sku} · {item.name}
-                                        </p>
-                                        <p className="text-xs text-slate-500">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <CodeBadge tone="amber">
+                                                {item.sku}
+                                            </CodeBadge>
+                                            <p className="text-sm font-semibold text-slate-900">
+                                                {item.name}
+                                            </p>
+                                        </div>
+                                        <p className="mt-1 text-xs text-slate-600">
                                             {item.warehouse}
                                         </p>
                                     </div>
                                     <div className="text-right">
-                                        <p className="text-xs font-semibold text-red-600">
+                                        <p className="text-sm font-bold text-red-700">
                                             {formatNumber(item.current_stock, 2)}{' '}
                                             {item.uom}
                                         </p>
-                                        <p className="text-[10px] text-slate-400">
+                                        <p className="text-xs font-medium text-slate-600">
                                             Reorder at{' '}
                                             {formatNumber(
                                                 item.reorder_level,
@@ -464,8 +490,8 @@ export default function Dashboard({
                 </Card>
             </div>
 
-            <div className="mt-6 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
-                <AlertTriangle className="h-4 w-4 shrink-0" />
+            <div className="mt-6 flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <p>
                     Demo environment: data is seeded for evaluation. Use the
                     administrator account to manage users, roles and master

@@ -86,4 +86,30 @@ class MaintenancePlanTest extends TestCase
 
         $this->assertSoftDeleted($plan);
     }
+
+    public function test_plan_with_active_work_order_cannot_be_deleted(): void
+    {
+        $admin = $this->admin();
+        $activePlans = MaintenancePlan::whereHas('workOrders', fn ($q) => $q->open())->get();
+
+        $this->assertCount(3, $activePlans);
+
+        foreach ($activePlans as $plan) {
+            $this->actingAs($admin)
+                ->delete("/pm-plans/{$plan->id}")
+                ->assertSessionHas('error');
+
+            $this->assertDatabaseHas('maintenance_plans', [
+                'id' => $plan->id,
+                'deleted_at' => null,
+            ]);
+        }
+
+        $closedPlan = MaintenancePlan::where('code', 'PM-CAL-01')->firstOrFail();
+        $this->actingAs($admin)
+            ->delete("/pm-plans/{$closedPlan->id}")
+            ->assertSessionHasNoErrors();
+
+        $this->assertSoftDeleted($closedPlan);
+    }
 }

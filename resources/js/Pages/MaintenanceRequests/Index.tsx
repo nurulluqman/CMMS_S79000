@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import {
     Check,
     ClipboardList,
@@ -15,12 +15,14 @@ import {
     Badge,
     Button,
     Card,
+    CodeBadge,
     EmptyState,
     LinkButton,
     PageHeader,
     Pagination,
+    RowActionButton,
+    RowActionLink,
     Select,
-    StatusBadge,
     Table,
     Td,
     Th,
@@ -143,7 +145,7 @@ export default function MaintenanceRequestsIndex({
                                 }))
                             }
                             placeholder="Search number, description or asset"
-                            className="block w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+                            className="block w-full rounded-lg border border-slate-400/80 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 shadow-sm placeholder:text-slate-500 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/30"
                         />
                     </div>
                     <Select
@@ -221,10 +223,10 @@ export default function MaintenanceRequestsIndex({
                                         className="hover:bg-slate-50/70"
                                     >
                                         <Td>
-                                            <span className="block text-xs font-semibold text-slate-900">
+                                            <CodeBadge tone="blue">
                                                 {request.number}
-                                            </span>
-                                            <span className="block max-w-[280px] truncate text-xs text-slate-500">
+                                            </CodeBadge>
+                                            <span className="mt-1 block max-w-[280px] truncate text-xs font-medium text-slate-600">
                                                 {request.description}
                                             </span>
                                         </Td>
@@ -257,44 +259,43 @@ export default function MaintenanceRequestsIndex({
                                         <Td>{request.requester ?? '—'}</Td>
                                         <Td>{formatDate(request.created_at)}</Td>
                                         <Td>
-                                            <div className="flex items-center justify-end gap-1">
+                                            <div className="flex items-center justify-end gap-1.5">
                                                 {request.work_order_id && (
-                                                    <Link
+                                                    <RowActionLink
                                                         href={`/work-orders/${request.work_order_id}`}
-                                                        className="rounded-md px-2 py-1 text-[11px] font-semibold text-teal-700 hover:bg-teal-50"
+                                                        tone="view"
+                                                        icon={ClipboardList}
                                                     >
                                                         View WO
-                                                    </Link>
+                                                    </RowActionLink>
                                                 )}
                                                 {request.status === 'pending' &&
                                                     can(
                                                         'maintenance_requests.approve',
                                                     ) && (
                                                         <>
-                                                            <Button
-                                                                size="sm"
-                                                                variant="secondary"
+                                                            <RowActionButton
+                                                                tone="primary"
+                                                                icon={Check}
                                                                 onClick={() =>
                                                                     approve(
                                                                         request,
                                                                     )
                                                                 }
                                                             >
-                                                                <Check className="h-3.5 w-3.5" />
                                                                 Approve
-                                                            </Button>
-                                                            <Button
-                                                                size="sm"
-                                                                variant="outline"
+                                                            </RowActionButton>
+                                                            <RowActionButton
+                                                                tone="danger"
+                                                                icon={X}
                                                                 onClick={() =>
                                                                     reject(
                                                                         request,
                                                                     )
                                                                 }
                                                             >
-                                                                <X className="h-3.5 w-3.5" />
                                                                 Reject
-                                                            </Button>
+                                                            </RowActionButton>
                                                         </>
                                                     )}
                                             </div>

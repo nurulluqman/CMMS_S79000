@@ -20,7 +20,7 @@ Server enforcement is via Spatie permission middleware plus controller `authoriz
 ## 2. Secrets and demo credentials
 
 - **Tracked files contain no real secrets.** `.env`, database SQLite files, logs and backups are excluded by `.gitignore` and `.dockerignore`.
-- The Login page no longer displays or offers quick-fill of demo passwords.
+- The Login page lists the three synthetic demo emails/roles as click-to-fill email buttons, but no longer displays or offers quick-fill of demo passwords.
 - `DatabaseSeeder` reads synthetic demo passwords from untracked `DEMO_CHIEF_PASSWORD`, `DEMO_TECHNICIAN_PASSWORD`, `DEMO_VIEWER_PASSWORD` through `config/demo.php`; seeding fails with a clear error if they are missing. `.env.example` and `.env.production.example` contain placeholders only.
 - Tests generate run-random synthetic passwords in `tests/TestCase.php` and `tests/Feature/SettingsTest.php` (`Str::password(24)`); no old demo password literal remains in tracked test/application/docs files.
 - Production must set a strong `APP_KEY`, unique `DB_PASSWORD` and `REDIS_PASSWORD`, and a real `CLOUDFLARE_TUNNEL_TOKEN` only in the untracked `.env`/host secret store. `.env.production.example` uses placeholders. Never commit or paste the real `.env`.

@@ -6,11 +6,10 @@ This guide is written for the three application roles and for a marker/owner set
 
 Open the login page for the environment you are using:
 
-- Existing public link (preserved; Level 4 deployed and browser-verified 22 Dec 2026): `https://cmms-s79000.infinityfree.me/login`
-- Local Docker/PostgreSQL origin: `http://127.0.0.1:8080/login`
-- Local developer server: `http://127.0.0.1:8001/login`
+- **Live demo (click to open):** [AAB Shipyard CMMS — sign in](https://cmms-s79000.infinityfree.me/login) — preserved; Level 4 deployed and browser-verified 22 Dec 2026.
+- Local Docker/PostgreSQL origin: [http://127.0.0.1:8080/login](http://127.0.0.1:8080/login)
 
-Synthetic accounts:
+Synthetic accounts (the login page also lists these as click-to-fill email buttons):
 
 | Email | Role | What happens after login |
 |---|---|---|
@@ -18,11 +17,11 @@ Synthetic accounts:
 | `user@aab.test` | Technician | Work orders scoped to assigned/supervised jobs |
 | `viewer@aab.test` | Viewer | Read-only dashboard/reports/requests |
 
-Passwords are supplied privately through the approved channel. The login screen does not display passwords. If login fails, check the email/password provided privately and that the environment's `.env` values and database were seeded appropriately.
+Passwords are supplied privately through the approved channel. The login screen lists demo emails/roles but does not display or auto-fill passwords. If login fails, check the email and the password provided privately, and that the environment's `.env` values and database were seeded appropriately.
 
 ## 2. Navigation and common screen elements
 
-- **Dashboard:** totals/cards for open work orders, due/overdue/incomplete plans, work-order status visibility and quick links.
+- **Dashboard:** totals/cards for open work orders, due/overdue/incomplete plans, work-order status visibility and quick links. (The sign-in screen also shows click-to-fill demo email buttons for the three roles.)
 - **Assets:** vessel equipment register with synthetic codes (`AST-001` … `AST-010`), criticality and current running-hour meter where applicable. Record new cumulative readings from the asset screen.
 - **Maintenance Plans (PM Plans):** schedule list showing frequency type (calendar, running-hour, dual), due status (`Not due`, `Due`, `Overdue`, `Incomplete`), due reason/warnings and actions.
 - **Work Orders:** list with filters/status, assigned technician and links to details. The detail page contains tasks, labour, parts and lifecycle actions.
@@ -30,6 +29,8 @@ Passwords are supplied privately through the approved channel. The login screen 
 - **Inventory:** spare items, stock balances, low-stock indicator and receipt/issue movements.
 - **Reports:** authorised users can view due/status/stock/audit summaries and export CSV files.
 - **Settings (Chief Engineer):** users, roles/permissions, departments/locations/lookups and master data.
+
+**Reading the interface:** identifiers such as work-order/request numbers, asset codes, PM plan codes, SKUs and employee numbers appear as coloured monospace badges (teal for work orders, blue for assets/requests, violet for plans, amber for inventory/master data). Table row actions are labelled buttons rather than unlabelled icons: blue **View**/**Download**, amber **Edit**, teal primary actions such as **Generate**/**Approve**, and red destructive actions such as **Delete**/**Reject**/**Deactivate**. Headings, labels, inputs and table headers use darker text and clearer borders; stat-card values and progress bars use colour to distinguish status/attention.
 
 On a phone/tablet the layout is usable; forms should be operated with labelled controls and visible validation messages. Use the browser refresh on an expired page to obtain a fresh login session/CSRF token.
 

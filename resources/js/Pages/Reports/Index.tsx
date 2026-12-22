@@ -21,6 +21,7 @@ import {
     Card,
     CardBody,
     CardHeader,
+    CodeBadge,
     EmptyState,
     PageHeader,
     ProgressBar,
@@ -90,6 +91,32 @@ export default function ReportsIndex({
     const [to, setTo] = useState(filters.to);
     const maxStatus = Math.max(...byStatus.map((item) => item.total), 1);
     const maxType = Math.max(...byType.map((item) => item.total), 1);
+    const statusTone = (code?: string | null) => {
+        switch (code) {
+            case 'OPEN':
+                return 'amber' as const;
+            case 'IN_PROGRESS':
+                return 'blue' as const;
+            case 'SUBMITTED':
+                return 'violet' as const;
+            case 'CLOSED':
+                return 'emerald' as const;
+            default:
+                return 'slate' as const;
+        }
+    };
+    const typeTone = (code?: string | null) => {
+        switch (code) {
+            case 'PREVENTIVE':
+                return 'teal' as const;
+            case 'CORRECTIVE':
+                return 'amber' as const;
+            case 'EMERGENCY':
+                return 'red' as const;
+            default:
+                return 'blue' as const;
+        }
+    };
 
     const submit: FormEventHandler = (event) => {
         event.preventDefault();
@@ -111,16 +138,22 @@ export default function ReportsIndex({
                         <>
                             <a
                                 href={exportUrl('work_orders')}
-                                className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
+                                className="inline-flex items-center gap-2 rounded-lg border border-slate-400 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 shadow-sm hover:border-slate-500 hover:bg-slate-50"
                             >
-                                <ArrowDownToLine className="h-3.5 w-3.5" />
+                                <ArrowDownToLine
+                                    className="h-3.5 w-3.5"
+                                    aria-hidden="true"
+                                />
                                 Export work orders
                             </a>
                             <a
                                 href={exportUrl('inventory')}
-                                className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
+                                className="inline-flex items-center gap-2 rounded-lg border border-slate-400 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 shadow-sm hover:border-slate-500 hover:bg-slate-50"
                             >
-                                <ArrowDownToLine className="h-3.5 w-3.5" />
+                                <ArrowDownToLine
+                                    className="h-3.5 w-3.5"
+                                    aria-hidden="true"
+                                />
                                 Export inventory
                             </a>
                         </>
@@ -133,26 +166,26 @@ export default function ReportsIndex({
                     onSubmit={submit}
                     className="flex flex-wrap items-end gap-3 px-5 py-4"
                 >
-                    <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
+                    <div className="flex items-center gap-2 text-sm font-semibold text-slate-700">
                         <CalendarRange className="h-4 w-4" />
                         Reporting period
                     </div>
-                    <label className="text-xs font-medium text-slate-600">
+                    <label className="text-sm font-medium text-slate-700">
                         From
                         <input
                             type="date"
                             value={from}
                             onChange={(event) => setFrom(event.target.value)}
-                            className="ml-2 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 shadow-sm focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+                            className="ml-2 rounded-lg border border-slate-400 bg-white px-2.5 py-1.5 text-sm text-slate-900 shadow-sm focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/30"
                         />
                     </label>
-                    <label className="text-xs font-medium text-slate-600">
+                    <label className="text-sm font-medium text-slate-700">
                         To
                         <input
                             type="date"
                             value={to}
                             onChange={(event) => setTo(event.target.value)}
-                            className="ml-2 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 shadow-sm focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+                            className="ml-2 rounded-lg border border-slate-400 bg-white px-2.5 py-1.5 text-sm text-slate-900 shadow-sm focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/30"
                         />
                     </label>
                     <Button type="submit" variant="outline" size="sm">
@@ -229,23 +262,24 @@ export default function ReportsIndex({
                     />
                     <CardBody className="space-y-3">
                         {byStatus.length === 0 ? (
-                            <p className="text-xs text-slate-500">
+                            <p className="text-sm text-slate-600">
                                 No work orders in this period.
                             </p>
                         ) : (
                             byStatus.map((item) => (
                                 <div key={item.code ?? item.label}>
                                     <div className="mb-1 flex items-center justify-between gap-3 text-xs">
-                                        <span className="font-medium text-slate-600">
+                                        <span className="font-semibold text-slate-700">
                                             {item.label ?? 'Unknown'}
                                         </span>
-                                        <span className="text-slate-500">
+                                        <span className="font-medium text-slate-600">
                                             {item.total} ·{' '}
                                             {formatCurrency(item.cost)}
                                         </span>
                                     </div>
                                     <ProgressBar
                                         value={(item.total / maxStatus) * 100}
+                                        tone={statusTone(item.code)}
                                     />
                                 </div>
                             ))
@@ -260,23 +294,24 @@ export default function ReportsIndex({
                     />
                     <CardBody className="space-y-3">
                         {byType.length === 0 ? (
-                            <p className="text-xs text-slate-500">
+                            <p className="text-sm text-slate-600">
                                 No work orders in this period.
                             </p>
                         ) : (
                             byType.map((item) => (
                                 <div key={item.code ?? item.label}>
                                     <div className="mb-1 flex items-center justify-between gap-3 text-xs">
-                                        <span className="font-medium text-slate-600">
+                                        <span className="font-semibold text-slate-700">
                                             {item.label ?? 'Unknown'}
                                         </span>
-                                        <span className="text-slate-500">
+                                        <span className="font-medium text-slate-600">
                                             {item.total} ·{' '}
                                             {formatCurrency(item.cost)}
                                         </span>
                                     </div>
                                     <ProgressBar
                                         value={(item.total / maxType) * 100}
+                                        tone={typeTone(item.code)}
                                     />
                                 </div>
                             ))
@@ -310,12 +345,16 @@ export default function ReportsIndex({
                                 {costByAsset.map((row) => (
                                     <tr key={row.code ?? row.asset}>
                                         <Td>
-                                            <span className="block text-xs font-semibold text-slate-900">
+                                            <span className="block text-sm font-semibold text-slate-900">
                                                 {row.asset}
                                             </span>
-                                            <span className="block text-[10px] text-slate-400">
-                                                {row.code}
-                                            </span>
+                                            {row.code && (
+                                                <span className="mt-1 block">
+                                                    <CodeBadge tone="blue">
+                                                        {row.code}
+                                                    </CodeBadge>
+                                                </span>
+                                            )}
                                         </Td>
                                         <Td>{row.total}</Td>
                                         <Td className="font-semibold text-slate-900">
@@ -353,10 +392,10 @@ export default function ReportsIndex({
                                 {overdueWorkOrders.map((wo) => (
                                     <tr key={wo.id}>
                                         <Td>
-                                            <span className="block text-xs font-semibold text-slate-900">
+                                            <CodeBadge tone="teal">
                                                 {wo.number}
-                                            </span>
-                                            <span className="block max-w-[220px] truncate text-xs text-slate-500">
+                                            </CodeBadge>
+                                            <span className="mt-1 block max-w-[220px] truncate text-xs font-medium text-slate-600">
                                                 {wo.title}
                                             </span>
                                         </Td>

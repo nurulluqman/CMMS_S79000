@@ -8,11 +8,12 @@
 
 ## Live and local addresses
 
+**Open live demo directly:** [AAB Shipyard CMMS — sign in](https://cmms-s79000.infinityfree.me/login)
+
 | Purpose | URL | Technology | Status |
 |---|---|---|---|
-| Preserved public demo link | `https://cmms-s79000.infinityfree.me/login` | InfinityFree shared hosting + MySQL/MariaDB | URL preserved unchanged; **Level 4 release deployed and browser-verified 22 Dec 2026** (`/up`, `/login`, Chief Engineer dashboard, `/.env` 404). See `INFINITYFREE.md` and test run §7. |
-| Local developer copy | `http://127.0.0.1:8001/login` | SQLite/MySQL local Laravel dev server | For `php artisan serve --port=8001` with existing local database. |
-| Local Docker/PostgreSQL origin | `http://127.0.0.1:8080/login` | Docker Compose: FrankenPHP/Caddy + PostgreSQL 17 + Redis 7 | Verified in clean setup on 22 Dec 2026. |
+| Preserved public demo link | [https://cmms-s79000.infinityfree.me/login](https://cmms-s79000.infinityfree.me/login) | InfinityFree shared hosting + MySQL/MariaDB | URL preserved unchanged; **Level 4 release deployed and browser-verified 22 Dec 2026** (`/up`, `/login`, Chief Engineer dashboard, `/.env` 404). See `INFINITYFREE.md` and test run §7. |
+| Local Docker/PostgreSQL origin | [http://127.0.0.1:8080/login](http://127.0.0.1:8080/login) | Docker Compose: FrankenPHP/Caddy + PostgreSQL 17 + Redis 7 | Verified in clean setup on 22 Dec 2026. |
 | Required public origin path | `https://s79000-cmms.<authorised-domain>/login` (placeholder) | Cloudflare Tunnel (`--profile tunnel`) → `http://app:80` | Configuration/documentation prepared; **not live** until owner supplies approved host, authorised student hostname and tunnel token. See `docs/deployment/CLOUDFLARE_DEPLOYMENT.md`. |
 
 ## What the application does
@@ -43,7 +44,7 @@
 | `user@aab.test` | Technician | Work orders (assigned/supervised) |
 | `viewer@aab.test` | Viewer | Dashboard (read-only) |
 
-**Passwords are supplied privately through the approved submission channel, not in this repository.** `DatabaseSeeder` reads `DEMO_CHIEF_PASSWORD`, `DEMO_TECHNICIAN_PASSWORD` and `DEMO_VIEWER_PASSWORD` from the untracked `.env` (via `config/demo.php`) and refuses to seed if they are missing. `.env.example` / `.env.production.example` contain placeholders only. On 22 Dec 2026 the owner approved a fresh backup-then-seed of the synthetic live InfinityFree database using these env values; no password is stored in tracked files.
+**Passwords are supplied privately through the approved submission channel, not in this repository.** The login page lists these demo emails as click-to-fill buttons, but never displays passwords. `DatabaseSeeder` reads `DEMO_CHIEF_PASSWORD`, `DEMO_TECHNICIAN_PASSWORD` and `DEMO_VIEWER_PASSWORD` from the untracked `.env` (via `config/demo.php`) and refuses to seed if they are missing. `.env.example` / `.env.production.example` contain placeholders only. On 22 Dec 2026 the owner approved a fresh backup-then-seed of the synthetic live InfinityFree database using these env values; no password is stored in tracked files.
 
 ## Requirements
 
@@ -58,8 +59,9 @@
 cp .env.production.example .env
 chmod 600 .env
 
-# 2. Generate a key and put it in .env as APP_KEY=...
-php artisan key:generate --show
+# 2. Generate a 32-byte base64 key without needing host vendor/, then put the
+#    printed APP_KEY=... line into .env (do not commit .env):
+printf 'APP_KEY=base64:%s\n' "$(openssl rand -base64 32)"
 
 # 3. Edit .env: set private DB_PASSWORD, REDIS_PASSWORD,
 #    DEMO_CHIEF_PASSWORD, DEMO_TECHNICIAN_PASSWORD, DEMO_VIEWER_PASSWORD.
@@ -126,14 +128,14 @@ touch database/database.sqlite
 php artisan migrate:fresh --seed
 npm ci --legacy-peer-deps --no-audit --no-fund
 npm run build
-php artisan serve --port=8001
-# Open http://127.0.0.1:8001/login
+php artisan serve
+# Open the local URL printed by the command (developer-only; not a public demo address)
 ```
 
 ## Test execution
 
 ```bash
-# SQLite in-memory full suite (84 tests / 500 assertions)
+# SQLite in-memory full suite (88 tests / 537 assertions in the 23 Dec 2026 follow-up)
 php artisan test --do-not-cache-result
 ```
 
@@ -149,7 +151,7 @@ DB_DATABASE=aab_cmms_test DB_USERNAME="$DB_USERNAME" DB_PASSWORD="$DB_PASSWORD" 
 php artisan test --do-not-cache-result
 ```
 
-(Use values from your untracked `.env`; the example uses default Compose names only if configured.) Last verified result: **84 passed (500 assertions)** on SQLite and **84 passed (500 assertions)** on PostgreSQL 17. See mapping to manual TC01–TC20 in `docs/testing/TEST_REGISTER.md` and full command/output log in `docs/testing/TEST_RUN_2026-12-22.md`.
+(Use values from your untracked `.env`; the example uses default Compose names only if configured.) Release `7d5a71b`: **84 passed (500 assertions)** on SQLite and **84 passed (500 assertions)** on PostgreSQL 17. Follow-up hardening working tree (23 Dec 2026, pending owner commit): **88 passed (537 assertions)** on both SQLite and PostgreSQL 17 — new closed-work-order immutability and active-plan deletion guards. See mapping to manual TC01–TC20 plus follow-up checks in `docs/testing/TEST_REGISTER.md` and commands/results in `docs/testing/TEST_RUN_2026-12-22.md` (including §9).
 
 ## Key project documentation
 
@@ -175,7 +177,7 @@ php artisan test --do-not-cache-result
 
 ## Preserved public link and hosting notes
 
-- The required link `https://cmms-s79000.infinityfree.me/login` is **unchanged**. InfinityFree uses shared MySQL/MariaDB hosting, not the required PostgreSQL/Docker origin stack.
+- The required link [https://cmms-s79000.infinityfree.me/login](https://cmms-s79000.infinityfree.me/login) is **unchanged**. InfinityFree uses shared MySQL/MariaDB hosting, not the required PostgreSQL/Docker origin stack.
 - This repository keeps SQLite/MySQL compatibility and migrations so the existing deployment is not broken by the code changes, but **the local PostgreSQL/Docker/Cloudflare path is the Level 4 architecture**.
 - No FTP/MySQL/Cloudflare credentials are stored in the repository. The 22 Dec 2026 InfinityFree deployment was done after a verified full database/file backup and used a temporary token-protected script that self-deleted; temporary deployment credentials were removed afterward. For future updates, back up first and follow `INFINITYFREE.md`.
 - The InfinityFree URL was confirmed live in the owner's browser on 22 Dec 2026; plain agent HTTP fetches can still hit InfinityFree's JavaScript challenge/TLS filtering, so browser checks are used for that host.

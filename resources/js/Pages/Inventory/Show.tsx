@@ -20,6 +20,7 @@ import {
     Card,
     CardBody,
     CardHeader,
+    CodeBadge,
     EmptyState,
     Field,
     Input,
@@ -158,6 +159,7 @@ export default function ShowInventoryItem({
             />
 
             <div className="mb-5 flex flex-wrap items-center gap-2">
+                <CodeBadge tone="amber">{item.sku}</CodeBadge>
                 {lowStock ? (
                     <Badge tone="bg-red-50 text-red-700 ring-red-600/20">
                         Low stock — reorder required
@@ -170,7 +172,7 @@ export default function ShowInventoryItem({
                 <Badge tone="bg-slate-100 text-slate-600 ring-slate-500/20">
                     {item.is_active ? 'Active' : 'Inactive'}
                 </Badge>
-                <span className="text-xs text-slate-500">
+                <span className="text-xs font-medium text-slate-600">
                     {item.warehouse?.name ?? 'No warehouse'} · Bin{' '}
                     {item.location_code ?? '—'}
                 </span>
@@ -207,7 +209,7 @@ export default function ShowInventoryItem({
             <div className="mt-6 grid gap-6 xl:grid-cols-3">
                 <Card>
                     <CardHeader title="Item details" />
-                    <CardBody className="space-y-3 text-xs">
+                    <CardBody className="space-y-3 text-sm">
                         {[
                             ['Category', item.category?.name],
                             ['Unit of measure', item.uom?.name],
@@ -221,14 +223,14 @@ export default function ShowInventoryItem({
                                 key={label}
                                 className="flex items-start justify-between gap-3 border-b border-slate-50 pb-2 last:border-0"
                             >
-                                <span className="text-slate-500">{label}</span>
-                                <span className="text-right font-medium text-slate-800">
+                                <span className="text-sm text-slate-600">{label}</span>
+                                <span className="text-right text-sm font-semibold text-slate-800">
                                     {value || '—'}
                                 </span>
                             </div>
                         ))}
                         {item.description && (
-                            <p className="pt-1 text-xs leading-relaxed text-slate-500">
+                            <p className="pt-1 text-sm leading-relaxed text-slate-600">
                                 {item.description}
                             </p>
                         )}

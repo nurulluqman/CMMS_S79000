@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import {
     CalendarClock,
     Filter,
@@ -16,10 +16,13 @@ import {
     Badge,
     Button,
     Card,
+    CodeBadge,
     EmptyState,
     LinkButton,
     PageHeader,
     Pagination,
+    RowActionButton,
+    RowActionLink,
     Select,
     Table,
     Td,
@@ -132,7 +135,7 @@ export default function MaintenancePlansIndex({
                                 }))
                             }
                             placeholder="Search plan code, name or asset"
-                            className="block w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+                            className="block w-full rounded-lg border border-slate-400/80 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 shadow-sm placeholder:text-slate-500 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/30"
                         />
                     </div>
                     <Select
@@ -230,18 +233,18 @@ export default function MaintenancePlansIndex({
                                         className="hover:bg-slate-50/70"
                                     >
                                         <Td>
-                                            <span className="block text-xs font-semibold text-slate-900">
+                                            <CodeBadge tone="violet">
                                                 {plan.code}
-                                            </span>
-                                            <span className="block max-w-[260px] truncate text-xs text-slate-500">
+                                            </CodeBadge>
+                                            <span className="mt-1 block max-w-[260px] truncate text-xs font-medium text-slate-600">
                                                 {plan.name}
                                             </span>
                                         </Td>
                                         <Td>
-                                            <span className="block text-xs font-medium text-slate-700">
+                                            <span className="block text-xs font-semibold text-slate-700">
                                                 {plan.asset}
                                             </span>
-                                            <span className="block text-[10px] text-slate-400">
+                                            <span className="mt-0.5 block font-mono text-xs font-semibold text-sky-700">
                                                 {plan.asset_code}
                                             </span>
                                         </Td>
@@ -257,12 +260,12 @@ export default function MaintenancePlansIndex({
                                                 {formatDate(plan.next_due_at)}
                                             </span>
                                             {plan.due_reason && (
-                                                <span className="mt-0.5 block max-w-[240px] text-[10px] leading-snug text-slate-400">
+                                                <span className="mt-1 block max-w-[240px] text-xs leading-snug text-slate-600">
                                                     {plan.due_reason}
                                                 </span>
                                             )}
                                             {plan.warnings.length > 0 && (
-                                                <span className="mt-0.5 block max-w-[240px] text-[10px] leading-snug text-amber-600">
+                                                <span className="mt-1 block max-w-[240px] text-xs font-medium leading-snug text-amber-700">
                                                     Warning: {plan.warnings.join('; ')}
                                                 </span>
                                             )}
@@ -304,31 +307,31 @@ export default function MaintenancePlansIndex({
                                             </Badge>
                                         </Td>
                                         <Td>
-                                            <div className="flex items-center justify-end gap-1">
+                                            <div className="flex items-center justify-end gap-1.5">
                                                 {can('pm_plans.generate') && (
-                                                    <Button
-                                                        size="sm"
-                                                        variant="secondary"
+                                                    <RowActionButton
+                                                        tone="primary"
+                                                        icon={Play}
                                                         onClick={() =>
                                                             generate(plan)
                                                         }
                                                     >
-                                                        <Play className="h-3.5 w-3.5" />
                                                         Generate
-                                                    </Button>
+                                                    </RowActionButton>
                                                 )}
                                                 {can('pm_plans.update') && (
-                                                    <Link
+                                                    <RowActionLink
                                                         href={`/pm-plans/${plan.id}/edit`}
-                                                        className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                                                        title="Edit"
+                                                        tone="edit"
+                                                        icon={Pencil}
                                                     >
-                                                        <Pencil className="h-4 w-4" />
-                                                    </Link>
+                                                        Edit
+                                                    </RowActionLink>
                                                 )}
                                                 {can('pm_plans.delete') && (
-                                                    <button
-                                                        type="button"
+                                                    <RowActionButton
+                                                        tone="danger"
+                                                        icon={Trash2}
                                                         onClick={() => {
                                                             if (
                                                                 window.confirm(
@@ -343,11 +346,9 @@ export default function MaintenancePlansIndex({
                                                                 );
                                                             }
                                                         }}
-                                                        className="rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
-                                                        title="Delete"
                                                     >
-                                                        <Trash2 className="h-4 w-4" />
-                                                    </button>
+                                                        Delete
+                                                    </RowActionButton>
                                                 )}
                                             </div>
                                         </Td>

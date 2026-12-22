@@ -12,6 +12,24 @@ import {
 import { FormEventHandler, useState } from 'react';
 import { cn } from '@/lib/utils';
 
+const demoAccounts = [
+    {
+        role: 'Chief Engineer',
+        email: 'admin@aab.test',
+        badge: 'bg-teal-100 text-teal-800 ring-teal-200',
+    },
+    {
+        role: 'Technician',
+        email: 'user@aab.test',
+        badge: 'bg-blue-100 text-blue-800 ring-blue-200',
+    },
+    {
+        role: 'Viewer',
+        email: 'viewer@aab.test',
+        badge: 'bg-violet-100 text-violet-800 ring-violet-200',
+    },
+];
+
 export default function Login({
     status,
     canResetPassword,
@@ -70,7 +88,7 @@ export default function Login({
                                     seaworthy.
                                 </span>
                             </h1>
-                            <p className="mt-5 text-base leading-relaxed text-slate-400">
+                            <p className="mt-5 text-base leading-relaxed text-slate-200">
                                 Plan preventive maintenance, dispatch work
                                 orders, control spare parts and audit every
                                 action across the yard.
@@ -98,7 +116,7 @@ export default function Login({
                                     <p className="mt-2 text-sm font-semibold text-white">
                                         {feature.title}
                                     </p>
-                                    <p className="text-xs text-slate-400">
+                                    <p className="text-sm text-slate-200">
                                         {feature.text}
                                     </p>
                                 </div>
@@ -107,7 +125,7 @@ export default function Login({
                     </div>
 
                     <div className="relative z-10 border-t border-white/10 p-10 xl:p-14">
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-slate-300">
                             © {new Date().getFullYear()} AAB Shipyard. Demo
                             environment.
                         </p>
@@ -131,12 +149,75 @@ export default function Login({
                             </div>
                         </div>
 
-                        <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+                        <h2 className="text-3xl font-bold tracking-tight text-slate-950">
                             Sign in to your account
                         </h2>
-                        <p className="mt-1 text-sm text-slate-500">
-                            Use your AAB Shipyard email and password.
+                        <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                            Use your AAB Shipyard email and password to open the
+                            maintenance workspace.
                         </p>
+
+                        <div className="mt-6 rounded-xl border border-slate-300 bg-slate-50 p-4 shadow-sm">
+                            <div>
+                                <p className="text-sm font-bold text-slate-900">
+                                    Demo accounts
+                                </p>
+                                <p className="mt-0.5 text-xs leading-relaxed text-slate-600">
+                                    Select a role to fill the email. Passwords
+                                    are supplied privately and are not shown on
+                                    this page.
+                                </p>
+                            </div>
+                            <div className="mt-3 grid gap-2">
+                                {demoAccounts.map((account) => {
+                                    const selected = data.email === account.email;
+
+                                    return (
+                                        <button
+                                            key={account.email}
+                                            type="button"
+                                            onClick={() =>
+                                                setData('email', account.email)
+                                            }
+                                            aria-pressed={selected}
+                                            aria-label={`Use demo email ${account.email} for ${account.role}`}
+                                            className={cn(
+                                                'group flex w-full items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600',
+                                                selected
+                                                    ? 'border-teal-500 bg-white shadow-sm ring-1 ring-teal-500/30'
+                                                    : 'border-slate-300 bg-white hover:border-teal-400 hover:bg-teal-50/50',
+                                            )}
+                                        >
+                                            <span className="min-w-0">
+                                                <span
+                                                    className={cn(
+                                                        'inline-flex rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ring-1 ring-inset',
+                                                        account.badge,
+                                                    )}
+                                                >
+                                                    {account.role}
+                                                </span>
+                                                <span className="mt-1 block truncate font-mono text-sm font-semibold text-slate-900">
+                                                    {account.email}
+                                                </span>
+                                            </span>
+                                            <span
+                                                className={cn(
+                                                    'shrink-0 text-xs font-semibold',
+                                                    selected
+                                                        ? 'text-teal-700'
+                                                        : 'text-slate-600 group-hover:text-teal-700',
+                                                )}
+                                            >
+                                                {selected
+                                                    ? 'Selected'
+                                                    : 'Use email'}
+                                            </span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
 
                         {status && (
                             <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-700">
@@ -148,12 +229,12 @@ export default function Login({
                             <div>
                                 <label
                                     htmlFor="email"
-                                    className="mb-1.5 block text-sm font-medium text-slate-700"
+                                    className="mb-1.5 block text-sm font-semibold text-slate-800"
                                 >
                                     Email address
                                 </label>
                                 <div className="relative">
-                                    <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                                    <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden="true" />
                                     <input
                                         id="email"
                                         type="email"
@@ -168,7 +249,7 @@ export default function Login({
                                             )
                                         }
                                         placeholder="you@aab.test"
-                                        className="block w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+                                        className="block w-full rounded-lg border border-slate-400 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 shadow-sm placeholder:text-slate-500 hover:border-slate-500 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/30"
                                     />
                                 </div>
                                 {errors.email && (
@@ -182,7 +263,7 @@ export default function Login({
                                 <div className="mb-1.5 flex items-center justify-between">
                                     <label
                                         htmlFor="password"
-                                        className="block text-sm font-medium text-slate-700"
+                                        className="block text-sm font-semibold text-slate-800"
                                     >
                                         Password
                                     </label>
@@ -196,7 +277,7 @@ export default function Login({
                                     )}
                                 </div>
                                 <div className="relative">
-                                    <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                                    <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
                                     <input
                                         id="password"
                                         type={
@@ -212,20 +293,30 @@ export default function Login({
                                             )
                                         }
                                         placeholder="Enter your password"
-                                        className="block w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-9 pr-10 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+                                        className="block w-full rounded-lg border border-slate-400 bg-white py-2.5 pl-9 pr-10 text-sm text-slate-900 shadow-sm placeholder:text-slate-500 hover:border-slate-500 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/30"
                                     />
                                     <button
                                         type="button"
                                         onClick={() =>
                                             setShowPassword((value) => !value)
                                         }
-                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                                        aria-label="Toggle password visibility"
+                                        className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-500 hover:text-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
+                                        aria-label={
+                                            showPassword
+                                                ? 'Hide password'
+                                                : 'Show password'
+                                        }
                                     >
                                         {showPassword ? (
-                                            <EyeOff className="h-4 w-4" />
+                                            <EyeOff
+                                                className="h-4 w-4"
+                                                aria-hidden="true"
+                                            />
                                         ) : (
-                                            <Eye className="h-4 w-4" />
+                                            <Eye
+                                                className="h-4 w-4"
+                                                aria-hidden="true"
+                                            />
                                         )}
                                     </button>
                                 </div>
@@ -236,7 +327,7 @@ export default function Login({
                                 )}
                             </div>
 
-                            <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-600">
+                            <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
                                 <input
                                     type="checkbox"
                                     checked={data.remember}
@@ -246,7 +337,7 @@ export default function Login({
                                             event.target.checked,
                                         )
                                     }
-                                    className="h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500"
+                                    className="h-4 w-4 rounded border-slate-400 text-teal-600 focus:ring-teal-500"
                                 />
                                 Remember me on this device
                             </label>
@@ -254,22 +345,31 @@ export default function Login({
                             <button
                                 type="submit"
                                 disabled={processing}
-                                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-400"
+                                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-teal-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-teal-300"
                             >
                                 {processing ? 'Signing in…' : 'Sign in'}
                                 {!processing && (
-                                    <ArrowRight className="h-4 w-4" />
+                                    <ArrowRight
+                                        className="h-4 w-4"
+                                        aria-hidden="true"
+                                    />
                                 )}
                             </button>
                         </form>
 
-                        <div className="mt-8 rounded-xl border border-slate-200 bg-white p-4 text-xs leading-relaxed text-slate-500 shadow-sm">
-                            Access is restricted to provisioned accounts. Use the
-                            credentials issued by your administrator; passwords are
-                            never displayed on this page.
+                        <div className="mt-8 flex items-start gap-3 rounded-xl border border-teal-200 bg-teal-50/70 p-4 text-sm leading-relaxed text-slate-700 shadow-sm">
+                            <ShieldCheck
+                                className="mt-0.5 h-5 w-5 shrink-0 text-teal-600"
+                                aria-hidden="true"
+                            />
+                            <p>
+                                Access is restricted to provisioned accounts. Use
+                                the credentials issued by your administrator;
+                                passwords are never displayed on this page.
+                            </p>
                         </div>
 
-                        <p className="mt-6 text-center text-[11px] text-slate-400">
+                        <p className="mt-6 text-center text-xs text-slate-600">
                             Accounts are provisioned by the administrator. Public
                             registration is disabled.
                         </p>

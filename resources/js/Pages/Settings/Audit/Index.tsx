@@ -6,6 +6,7 @@ import {
     Badge,
     Button,
     Card,
+    CodeBadge,
     EmptyState,
     PageHeader,
     Pagination,
@@ -97,7 +98,7 @@ export default function AuditIndex({
                                 }))
                             }
                             placeholder="Search description, subject or user"
-                            className="block w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+                            className="block w-full rounded-lg border border-slate-400/80 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 shadow-sm placeholder:text-slate-500 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/30"
                         />
                     </div>
                     <Select
@@ -199,7 +200,7 @@ export default function AuditIndex({
                                         <Td>{formatDateTime(activity.created_at)}</Td>
                                         <Td>{activity.causer}</Td>
                                         <Td>
-                                            <span className="block max-w-[280px] whitespace-normal text-xs font-medium text-slate-800">
+                                            <span className="block max-w-[280px] whitespace-normal text-sm font-medium text-slate-800">
                                                 {activity.description}
                                             </span>
                                         </Td>
@@ -221,9 +222,16 @@ export default function AuditIndex({
                                             </Badge>
                                         </Td>
                                         <Td>
-                                            {activity.subject_type
-                                                ? `${activity.subject_type} #${activity.subject_id}`
-                                                : '—'}
+                                            {activity.subject_type ? (
+                                                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700">
+                                                    {activity.subject_type}
+                                                    <CodeBadge tone="slate">
+                                                        #{activity.subject_id}
+                                                    </CodeBadge>
+                                                </span>
+                                            ) : (
+                                                '—'
+                                            )}
                                         </Td>
                                         <Td>
                                             {activity.properties &&
@@ -233,7 +241,7 @@ export default function AuditIndex({
                                                     <summary className="cursor-pointer text-teal-700">
                                                         View
                                                     </summary>
-                                                    <pre className="mt-1 max-w-xs overflow-x-auto rounded bg-slate-50 p-2 text-[10px] text-slate-600">
+                                                    <pre className="mt-1 max-w-xs overflow-x-auto rounded border border-slate-200 bg-slate-50 p-2 text-xs text-slate-700">
                                                         {JSON.stringify(
                                                             activity.properties,
                                                             null,

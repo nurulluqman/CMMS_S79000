@@ -3,9 +3,13 @@
 **Student:** S79000  
 **Course:** MNA4003 Individual Final Project, Semester 1 2026/2027  
 **Fictional vessel:** MV AAB Cendekia  
-**Release base / tag:** base `adf34e7`; released as `v1.0.0-level4` at `7d5a71bb98d168567837087c5a47fa92c5a3f3fb` on `git@github.com:nurulluqman/CMMS_S79000.git` `main` (22 December 2026). Verification batch recorded 22 December 2026 (Asia/Kuala_Lumpur).
+**Release base / tag:** base `adf34e7`; released as `v1.0.0-level4` at `7d5a71bb98d168567837087c5a47fa92c5a3f3fb` on `git@github.com:nurulluqman/CMMS_S79000.git` `main` (22 December 2026). Verification batch recorded 22 December 2026 (Asia/Kuala_Lumpur). Follow-up hardening working tree (23 December 2026) adds closed-record/active-plan guards, accessibility labels and doc corrections; it is pending owner review/commit/tag and passes 88 tests / 537 assertions on SQLite and PostgreSQL 17 plus `npm run build`.
 
 > All operational data are synthetic demonstration data. Maintenance intervals and equipment descriptions are invented for teaching and do not represent a real vessel, manufacturer instruction, UMT vessel or class approval. No passwords or tokens are included in this report.
+
+**Live demo:** [AAB Shipyard CMMS — sign in](https://cmms-s79000.infinityfree.me/login)
+
+**Synthetic demo accounts:** `admin@aab.test` (Chief Engineer), `user@aab.test` (Technician), `viewer@aab.test` (Viewer). Passwords are supplied privately through the approved submission channel; the login page lists the demo emails only and never displays passwords.
 
 ## 1. Purpose and scope
 
@@ -100,26 +104,26 @@ Issuing three units when only two are available is rejected with no mutation of 
 
 | Suite | Result |
 |---|---|
-| SQLite in-memory full feature suite | **84 passed (500 assertions)** |
-| PostgreSQL 17 separate test database full suite | **84 passed (500 assertions)** |
-| Frontend `npm run build` (`tsc && vite build`) | PASS |
+| SQLite in-memory full feature suite | **88 passed (537 assertions)** follow-up 23 Dec 2026; release `7d5a71b`: 84 passed (500 assertions) |
+| PostgreSQL 17 separate test database full suite | **88 passed (537 assertions)** follow-up 23 Dec 2026; release `7d5a71b`: 84 passed (500 assertions) |
+| Frontend `npm run build` (`tsc && vite build`) | PASS (latest follow-up 23 Dec 2026 after demo-email selector and clickable link updates, `✓ built in 6.92s`; release `7d5a71b` also PASS) |
 
-Manual TC01–TC20 mapping with expected vs observed and pass/fail status: `docs/testing/TEST_REGISTER.md`. Full run log including defects/corrections and raw key outputs: `docs/testing/TEST_RUN_2026-12-22.md`.
+Manual TC01–TC20 mapping plus follow-up HF-01a/HF-01b/HF-02 checks with expected vs observed and pass/fail status: `docs/testing/TEST_REGISTER.md`. Full run log including defects/corrections and raw key outputs: `docs/testing/TEST_RUN_2026-12-22.md` (§§1–8 release; §9 follow-up).
 
-**Implemented areas:** role/seed alignment; calendar/meter/dual plan form and UI warnings; due scopes/dashboard/report consistency; server-enforced lifecycle UI/API; transactional closure/baseline/idempotency; duplicate-active prevention; maintenance-request Open creation/history; stock transaction/signed movement; meter-decrease rejection; CSV reports/exports; docs/evidence; Docker/PostgreSQL/Cloudflare config; backup/restore scripts.
+**Implemented areas:** role/seed alignment; calendar/meter/dual plan form and UI warnings; due scopes/dashboard/report consistency; server-enforced lifecycle UI/API; transactional closure/baseline/idempotency; duplicate-active prevention; maintenance-request Open creation/history; stock transaction/signed movement; meter-decrease rejection; CSV reports/exports; docs/evidence; Docker/PostgreSQL/Cloudflare config; backup/restore scripts. Follow-up hardening: direct mutating endpoints on `CLOSED` work orders return HTTP 409 (update, tasks, labour, parts, attachments, delete); plans with active `OPEN`/`IN_PROGRESS`/`SUBMITTED` work orders cannot be soft-deleted; clean-checkout key generation uses `openssl` without host `vendor/`; accessible form labels and icon-button labels added.
 
 **Known limitations:**
 
 - No live Cloudflare student hostname was provisioned; public publication of the optional PostgreSQL/Docker/Cloudflare origin path requires owner account/hostname/tunnel credentials. TC20 is therefore **only partially verified** (preserved InfinityFree host passes live smoke checks; Cloudflare hostname pending).
 - The existing public InfinityFree link was preserved unchanged; the Level 4 release was deployed there on 22 Dec 2026 after verified backup and owner-approved reset/seed, and browser smoke-checked (`/up`, `/login`, Chief Engineer dashboard, `/.env` 404). Plain agent HTTP fetches hit InfinityFree's JavaScript challenge/TLS filtering, not a site outage. Owner must still rotate previously exposed credentials and capture live role screenshots/recording.
 - Meter rollover/replacement correction workflow is not implemented; decreases are rejected.
-- Closed orders are retained history; no approved reopen/correction workflow beyond history/closure exists.
+- Closed orders are retained immutable history: direct mutating endpoints and deletion return HTTP 409; no approved reopen/correction workflow exists. Plans with an active work order cannot be deleted.
 - Month/year intervals use Carbon date arithmetic; manual fixed examples use integer days. End-of-month rules are not a manufacturer standard.
 - Earlier Git history may still contain removed demo credentials; rotate and clean history with owner approval before public sharing.
 
 ## 6. Deployment and recovery
 
-**Verified local Docker/PostgreSQL origin:** `docker compose config --quiet`, `up --build -d`, automatic migration, seed exact counts, `/up` 200 and `/login` 200 on `http://127.0.0.1:8080`; clean install from removed volumes succeeded with full HTTP work-order workflow Open→In progress→Submitted→Closed and plan baseline advancing to actual completion date. **Persistence:** marker survived full `docker compose down` / `up -d` without `-v` (TC17).
+**Verified local Docker/PostgreSQL origin:** `docker compose config --quiet`, `up --build -d`, automatic migration, seed exact counts, `/up` 200 and `/login` 200 on [http://127.0.0.1:8080/login](http://127.0.0.1:8080/login); clean install from removed volumes succeeded with full HTTP work-order workflow Open→In progress→Submitted→Closed and plan baseline advancing to actual completion date. **Persistence:** marker survived full `docker compose down` / `up -d` without `-v` (TC17).
 
 **Verified restore:** `scripts/verify-restore.sh` created a custom-format dump, mutated the source sentinel, restored into separate empty database `aab_cmms_restore_check`, matched counts/selected plan/work-order/stock summary, confirmed Laravel reads restored records, reverted source and printed `RESTORE_DRILL=PASS`. A one-off app container on the restored DB returned HTTP 200 `/login` and `/up`, logged in via HTTP/CSRF (302→dashboard 200). Detail: `docs/deployment/RESTORE_EVIDENCE.md`.
 
@@ -133,12 +137,12 @@ Manual TC01–TC20 mapping with expected vs observed and pass/fail status: `docs
 |---|---|---|
 | C1 Requirements & maritime relevance | Fictional MV AAB Cendekia; ten synthetic assets; stakeholder roles; scope/exclusions and assumptions justified; ISM/AMSA context; traceability in `REQUIREMENTS.md` | Strong evidence; intervals explicitly synthetic, no real vessel/approval. |
 | C2 Database design & integrity | ER diagram/migrations; uniqueness/FKs/checks; active-plan unique key; transactions/locking; closure baseline ownership; audit/stock ledger; PostgreSQL tests | Verified SQLite + PostgreSQL; rollover/correction workflow excluded/documented. |
-| C3 Core maintenance functions | Calendar/hours/dual OR due engine; missing-data handling; exact lifecycle; return reason; closure actuals/idempotency; stock/meter rules; request approval creates Open; dashboard/reports/UI | Automated + clean HTTP lifecycle verified; no reopen of closed orders. |
-| C4 AI workflow & judgment | `AGENTS.md`; reusable skill; two bounded roles; read-only MCP call evidence; six substantive decision records; real failures corrected; limitations | Genuine evidence; decisions rely on human review gate; live deployment pending. |
-| C5 Deployment & reproducibility | Docker Compose PostgreSQL 17/Redis/app/tunnel profile; multi-stage Dockerfile; clean setup; exact seed; persistence; restore scripts/evidence; deployment guide; preserved public link | Local Docker/PostgreSQL/restore **verified**; preserved **InfinityFree public demo backed up, deployed and browser smoke-verified** on 22 Dec 2026; **public Cloudflare hostname not live** — Cloudflare hosting/DNS/token remains owner action for full TC20. |
-| C6 Security & robustness | Server role/ownership checks; Viewer read-only/Technician cannot close direct tests; CSRF/hashing/validation; atomic transactions; least-privilege Compose; demo passwords moved to untracked env; rotation/redaction instructions | Code/secrets-in-current-tree improved; earlier history/leaked credentials still need owner rotation/history cleanup; no MFA. |
-| C7 Testing & verification evidence | 84 tests/500 assertions on SQLite + PostgreSQL; TC01–TC20 register expected vs observed; defect corrections recorded; restore/persistence/clean HTTP evidence; live InfinityFree deployment result | TC01–TC19 pass in reported environment; **TC20 partially verified** (InfinityFree live smoke PASS; Cloudflare hostname and full live per-role browser checks pending); screenshots/recording still owner-captured. |
-| C8 Usability & documentation | README, `USER_GUIDE.md`, deployment/restore/security/requirements/model docs; responsive Inertia/React labels/validation; clear due warnings/empty-state errors | Docs comprehensive; actual screenshot/recording package and owner final review to add at submission. |
+| C3 Core maintenance functions | Calendar/hours/dual OR due engine; missing-data handling; exact lifecycle; return reason; closure actuals/idempotency; closed-record 409 guard; stock/meter rules; request approval creates Open; dashboard/reports/UI | Automated + clean HTTP lifecycle verified; no reopen of closed orders. |
+| C4 AI workflow & judgment | `AGENTS.md`; reusable skill; two bounded roles; read-only MCP call evidence; six substantive decision records with template fields; real failures corrected; limitations | Genuine evidence; decisions rely on human review gate; live deployment pending. |
+| C5 Deployment & reproducibility | Docker Compose PostgreSQL 17/Redis/app/tunnel profile; multi-stage Dockerfile; clean setup; exact seed; persistence; restore scripts/evidence; deployment guide; preserved public link; vendor-independent key command | Local Docker/PostgreSQL/restore **verified**; preserved **InfinityFree public demo backed up, deployed and browser smoke-verified** on 22 Dec 2026; **public Cloudflare hostname not live** — Cloudflare hosting/DNS/token remains owner action for full TC20. |
+| C6 Security & robustness | Server role/ownership checks; Viewer read-only/Technician cannot close direct tests; closed-order immutability and active-plan delete guards; CSRF/hashing/validation; atomic transactions; least-privilege Compose; demo passwords moved to untracked env; rotation/redaction instructions | Code/secrets-in-current-tree improved; earlier history/leaked credentials still need owner rotation/history cleanup; no MFA. |
+| C7 Testing & verification evidence | 88 tests/537 assertions on SQLite + PostgreSQL (release 84/500); TC01–TC20 register expected vs observed; follow-up HF checks; defect corrections recorded; restore/persistence/clean HTTP evidence; live InfinityFree deployment result | TC01–TC19 + follow-up checks pass in reported environment; **TC20 partially verified** (InfinityFree live smoke PASS; Cloudflare hostname and full live per-role browser checks pending); screenshots/recording still owner-captured. |
+| C8 Usability & documentation | README, `USER_GUIDE.md`, deployment/restore/security/requirements/model docs; responsive Inertia/React labels/validation now linked via `htmlFor`/`id` with hint/error `aria-describedby`; icon-only mobile/toast/modal controls have `aria-label`; clear due warnings/empty-state errors | Docs comprehensive and corrections applied (clean-checkout command, data-model checks, field naming); actual screenshot/recording package, mobile/keyboard capture and owner final review to add at submission. |
 | C9 Individual demonstration & explanation | Prepared 15-min script below; TC10/boundary repro; documented earlier corrections; user guide flow | Requires student to rehearse and explain personally; no recording fabricated. |
 
 ## 8. Demonstration and explanation rehearsal (15 minutes)

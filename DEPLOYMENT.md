@@ -64,6 +64,6 @@ scripts/verify-restore.sh
 
 ## Current status / owner actions
 
-- Preserved live link: `https://cmms-s79000.infinityfree.me/login` — unchanged; Level 4 release deployed 22 Dec 2026 after verified backup/reset, and browser-verified (`/up`, `/login`, Chief Engineer dashboard, `/.env` 404). See `INFINITYFREE.md` and `docs/testing/TEST_RUN_2026-12-22.md` §7.
+- Preserved live link: [https://cmms-s79000.infinityfree.me/login](https://cmms-s79000.infinityfree.me/login) — unchanged; Level 4 release deployed 22 Dec 2026 after verified backup/reset, and browser-verified (`/up`, `/login`, Chief Engineer dashboard, `/.env` 404). See `INFINITYFREE.md` and `docs/testing/TEST_RUN_2026-12-22.md` §7.
 - Docker/PostgreSQL/Cloudflare Tunnel configuration verified locally; public Cloudflare student hostname still requires an owner-approved host, authorised hostname containing `S79000`, and tunnel token. See `docs/deployment/CLOUDFLARE_DEPLOYMENT.md`.
 - Rotate previously exposed credentials and clean Git history before public sharing if needed (see `docs/security/SECURITY.md`). Do not commit `.env`, dumps, logs or SQLite files.

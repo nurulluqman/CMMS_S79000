@@ -5,6 +5,7 @@ import {
     DollarSign,
     Gauge,
     Pencil,
+    Play,
     Plus,
     QrCode,
     Trash2,
@@ -19,12 +20,14 @@ import {
     Card,
     CardBody,
     CardHeader,
+    CodeBadge,
     EmptyState,
     Field,
     Input,
     LinkButton,
     Modal,
     PageHeader,
+    RowActionButton,
     StatCard,
     StatusBadge,
     Table,
@@ -179,6 +182,7 @@ export default function ShowAsset({
             />
 
             <div className="mb-5 flex flex-wrap items-center gap-2">
+                <CodeBadge tone="blue">{asset.code}</CodeBadge>
                 <StatusBadge
                     code={asset.status?.code}
                     label={asset.status?.name}
@@ -199,7 +203,7 @@ export default function ShowAsset({
                         Inactive
                     </Badge>
                 )}
-                <span className="text-xs text-slate-500">
+                <span className="text-xs font-medium text-slate-600">
                     {asset.location?.name ?? 'No location'} ·{' '}
                     {asset.department?.name ?? 'No department'}
                 </span>
@@ -255,21 +259,21 @@ export default function ShowAsset({
                                 key={label}
                                 className="flex items-start justify-between gap-3 border-b border-slate-50 pb-2 last:border-0"
                             >
-                                <span className="text-xs text-slate-500">
+                                <span className="text-sm text-slate-600">
                                     {label}
                                 </span>
-                                <span className="text-right text-xs font-medium text-slate-800">
+                                <span className="text-right text-sm font-semibold text-slate-800">
                                     {value || '—'}
                                 </span>
                             </div>
                         ))}
                         {asset.description && (
-                            <p className="pt-1 text-xs leading-relaxed text-slate-500">
+                            <p className="pt-1 text-sm leading-relaxed text-slate-600">
                                 {asset.description}
                             </p>
                         )}
                         {asset.qr_token && (
-                            <div className="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">
+                            <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700">
                                 <QrCode className="h-4 w-4" />
                                 <span className="truncate">
                                     {asset.qr_token}
@@ -316,11 +320,14 @@ export default function ShowAsset({
                                     {asset.work_orders.map((wo) => (
                                         <tr key={wo.id}>
                                             <Td>
-                                                <Link href={`/work-orders/${wo.id}`}>
-                                                    <span className="block text-xs font-semibold text-slate-900">
+                                                <Link
+                                                    href={`/work-orders/${wo.id}`}
+                                                    className="group block"
+                                                >
+                                                    <CodeBadge tone="teal">
                                                         {wo.number}
-                                                    </span>
-                                                    <span className="block max-w-[240px] truncate text-xs text-slate-500">
+                                                    </CodeBadge>
+                                                    <span className="mt-1 block max-w-[240px] truncate text-xs font-medium text-slate-600 group-hover:text-teal-700">
                                                         {wo.title}
                                                     </span>
                                                 </Link>
@@ -367,10 +374,10 @@ export default function ShowAsset({
                                     {asset.maintenance_plans.map((plan) => (
                                         <tr key={plan.id}>
                                             <Td>
-                                                <span className="block text-xs font-semibold text-slate-900">
+                                                <CodeBadge tone="violet">
                                                     {plan.code}
-                                                </span>
-                                                <span className="block text-xs text-slate-500">
+                                                </CodeBadge>
+                                                <span className="mt-1 block max-w-[220px] truncate text-xs font-medium text-slate-600">
                                                     {plan.name}
                                                 </span>
                                             </Td>
@@ -382,15 +389,15 @@ export default function ShowAsset({
                                             <Td>{plan.priority?.name ?? '—'}</Td>
                                             <Td className="text-right">
                                                 {can('pm_plans.generate') && (
-                                                    <Button
-                                                        size="sm"
-                                                        variant="outline"
+                                                    <RowActionButton
+                                                        tone="primary"
+                                                        icon={Play}
                                                         onClick={() =>
                                                             generatePlan(plan.id)
                                                         }
                                                     >
                                                         Generate
-                                                    </Button>
+                                                    </RowActionButton>
                                                 )}
                                             </Td>
                                         </tr>

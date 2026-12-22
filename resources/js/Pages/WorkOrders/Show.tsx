@@ -26,12 +26,15 @@ import {
     Card,
     CardBody,
     CardHeader,
+    CodeBadge,
     EmptyState,
     Field,
     Input,
     LinkButton,
     Modal,
     PageHeader,
+    RowActionAnchor,
+    RowActionButton,
     Select,
     StatusBadge,
     Table,
@@ -330,7 +333,11 @@ export default function ShowWorkOrder({
 
             <PageHeader
                 title={`${workOrder.number} · ${workOrder.title}`}
-                description={workOrder.asset?.name ?? 'No asset linked'}
+                description={
+                    workOrder.asset
+                        ? `${workOrder.asset.code} · ${workOrder.asset.name}`
+                        : 'No asset linked'
+                }
                 backHref="/work-orders"
                 actions={
                     <>
@@ -363,6 +370,7 @@ export default function ShowWorkOrder({
             />
 
             <div className="mb-5 flex flex-wrap items-center gap-2">
+                <CodeBadge tone="teal">{workOrder.number}</CodeBadge>
                 <StatusBadge
                     code={workOrder.status?.code}
                     label={workOrder.status?.name}
@@ -392,53 +400,53 @@ export default function ShowWorkOrder({
                 >
                     Approval: {workOrder.approval_status}
                 </Badge>
-                <span className="text-xs text-slate-500">
+                <span className="text-xs font-medium text-slate-600">
                     Created {formatDateTime(workOrder.created_at)}
                 </span>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <Card className="p-4">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <p className="text-xs font-bold uppercase tracking-wide text-slate-600">
                         Scheduled
                     </p>
                     <p className="mt-1 text-sm font-semibold text-slate-900">
                         {formatDateTime(workOrder.scheduled_start)}
                     </p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs font-medium text-slate-600">
                         to {formatDateTime(workOrder.scheduled_end)}
                     </p>
                 </Card>
                 <Card className="p-4">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <p className="text-xs font-bold uppercase tracking-wide text-slate-600">
                         Actual
                     </p>
                     <p className="mt-1 text-sm font-semibold text-slate-900">
                         {formatDateTime(workOrder.actual_start)}
                     </p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs font-medium text-slate-600">
                         to {formatDateTime(workOrder.actual_end)}
                     </p>
                 </Card>
                 <Card className="p-4">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <p className="text-xs font-bold uppercase tracking-wide text-slate-600">
                         Downtime
                     </p>
-                    <p className="mt-1 text-sm font-semibold text-slate-900">
+                    <p className="mt-1 text-base font-bold text-amber-800">
                         {formatNumber(workOrder.downtime_minutes / 60, 1)} hours
                     </p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs font-medium text-slate-600">
                         {formatNumber(workOrder.downtime_minutes)} minutes
                     </p>
                 </Card>
                 <Card className="p-4">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <p className="text-xs font-bold uppercase tracking-wide text-slate-600">
                         Total cost
                     </p>
-                    <p className="mt-1 text-sm font-semibold text-slate-900">
+                    <p className="mt-1 text-base font-bold text-teal-800">
                         {formatCurrency(workOrder.total_cost)}
                     </p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs font-medium text-slate-600">
                         Labour {formatCurrency(workOrder.labor_cost)} · Parts{' '}
                         {formatCurrency(workOrder.parts_cost)}
                     </p>
@@ -450,7 +458,7 @@ export default function ShowWorkOrder({
                     <Card>
                         <CardHeader title="Description" />
                         <CardBody>
-                            <p className="whitespace-pre-line text-sm leading-relaxed text-slate-600">
+                            <p className="whitespace-pre-line text-sm leading-relaxed text-slate-700">
                                 {workOrder.description || 'No description provided.'}
                             </p>
                             {workOrder.completion_notes && (
@@ -671,8 +679,8 @@ export default function ShowWorkOrder({
                             description="Photos, reports and supporting documents"
                             action={
                                 can('work_orders.update') ? (
-                                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
-                                        <FileUp className="h-3.5 w-3.5" />
+                                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-400 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-sm hover:border-slate-500 hover:bg-slate-50">
+                                        <FileUp className="h-3.5 w-3.5" aria-hidden="true" />
                                         {uploading ? 'Uploading…' : 'Upload'}
                                         <input
                                             type="file"
@@ -697,31 +705,35 @@ export default function ShowWorkOrder({
                                         key={attachment.id}
                                         className="flex items-center justify-between gap-3 px-5 py-3"
                                     >
-                                        <div className="flex items-center gap-2">
-                                            <Paperclip className="h-4 w-4 text-slate-400" />
-                                            <div>
-                                                <p className="text-xs font-semibold text-slate-800">
+                                        <div className="flex min-w-0 items-center gap-2">
+                                            <Paperclip
+                                                className="h-4 w-4 shrink-0 text-teal-600"
+                                                aria-hidden="true"
+                                            />
+                                            <div className="min-w-0">
+                                                <p className="truncate text-sm font-semibold text-slate-800">
                                                     {attachment.file_name}
                                                 </p>
-                                                <p className="text-[10px] text-slate-400">
+                                                <p className="text-xs text-slate-600">
                                                     {attachment.uploader?.name} ·{' '}
                                                     {attachment.mime_type}
                                                 </p>
                                             </div>
                                         </div>
-                                        <div className="flex items-center gap-1">
-                                            <a
+                                        <div className="flex shrink-0 items-center gap-1.5">
+                                            <RowActionAnchor
                                                 href={`/storage/${attachment.file_path}`}
                                                 target="_blank"
                                                 rel="noreferrer"
-                                                className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                                                title="Download"
+                                                tone="view"
+                                                icon={Download}
                                             >
-                                                <Download className="h-4 w-4" />
-                                            </a>
+                                                Download
+                                            </RowActionAnchor>
                                             {can('work_orders.update') && (
-                                                <button
-                                                    type="button"
+                                                <RowActionButton
+                                                    tone="danger"
+                                                    icon={Trash2}
                                                     onClick={() => {
                                                         if (
                                                             window.confirm(
@@ -736,11 +748,9 @@ export default function ShowWorkOrder({
                                                             );
                                                         }
                                                     }}
-                                                    className="rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
-                                                    title="Delete"
                                                 >
-                                                    <Trash2 className="h-4 w-4" />
-                                                </button>
+                                                    Delete
+                                                </RowActionButton>
                                             )}
                                         </div>
                                     </li>
@@ -758,12 +768,14 @@ export default function ShowWorkOrder({
                                 <>
                                     <Link
                                         href={`/assets/${workOrder.asset.id}`}
-                                        className="text-sm font-semibold text-slate-900 hover:text-teal-700"
+                                        className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-900 hover:text-teal-700"
                                     >
-                                        {workOrder.asset.code} ·{' '}
-                                        {workOrder.asset.name}
+                                        <CodeBadge tone="blue">
+                                            {workOrder.asset.code}
+                                        </CodeBadge>
+                                        <span>{workOrder.asset.name}</span>
                                     </Link>
-                                    <div className="space-y-2 text-xs text-slate-500">
+                                    <div className="space-y-2 text-xs font-medium text-slate-600">
                                         <p>
                                             Category:{' '}
                                             {workOrder.asset.category?.name ??
@@ -802,7 +814,7 @@ export default function ShowWorkOrder({
                                     key={label}
                                     className="flex items-start justify-between gap-3 border-b border-slate-50 pb-2 last:border-0"
                                 >
-                                    <span className="text-slate-500">
+                                    <span className="text-slate-600">
                                         {label}
                                     </span>
                                     <span className="text-right font-medium text-slate-800">
@@ -817,7 +829,7 @@ export default function ShowWorkOrder({
                         <CardHeader title="Closure record" />
                         <CardBody className="space-y-2 text-xs">
                             <div className="flex items-center justify-between">
-                                <span className="text-slate-500">Status</span>
+                                <span className="text-slate-600">Status</span>
                                 <Badge
                                     tone={
                                         workOrder.approval_status === 'approved'
@@ -832,7 +844,7 @@ export default function ShowWorkOrder({
                                 </Badge>
                             </div>
                             <div className="flex items-center justify-between">
-                                <span className="text-slate-500">Submitted at</span>
+                                <span className="text-slate-600">Submitted at</span>
                                 <span className="font-medium text-slate-800">
                                     {formatDateTime(workOrder.submitted_at)}
                                 </span>
