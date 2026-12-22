@@ -137,30 +137,44 @@ class InventoryController extends Controller
 
         $quantity = (float) $validated['quantity'];
 
-        if (in_array($validated['type'], ['issue'], true) && (float) $inventory->current_stock < $quantity) {
-            return back()->with('error', 'Insufficient stock for this issue.');
+        if (in_array($validated['type'], ['receipt', 'return', 'issue'], true) && $quantity <= 0) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'quantity' => 'Quantity must be greater than zero for receipt, return and issue movements.',
+            ]);
         }
 
-        DB::transaction(function () use ($request, $inventory, $validated, $quantity) {
+        $recorded = DB::transaction(function () use ($request, $inventory, $validated, $quantity) {
+            $locked = InventoryItem::whereKey($inventory->id)->lockForUpdate()->firstOrFail();
+
             $signed = match ($validated['type']) {
                 'receipt', 'return' => abs($quantity),
                 'issue' => -abs($quantity),
                 'adjustment' => $quantity,
             };
 
-            $inventory->increment('current_stock', $signed);
+            if ((float) $locked->current_stock + $signed < 0) {
+                return false;
+            }
+
+            $locked->increment('current_stock', $signed);
 
             StockMovement::create([
-                'inventory_item_id' => $inventory->id,
-                'warehouse_id' => $inventory->warehouse_id,
+                'inventory_item_id' => $locked->id,
+                'warehouse_id' => $locked->warehouse_id,
                 'type' => $validated['type'],
-                'quantity' => $quantity,
-                'unit_cost' => $validated['unit_cost'] ?? $inventory->unit_cost,
+                'quantity' => $signed,
+                'unit_cost' => $validated['unit_cost'] ?? $locked->unit_cost,
                 'notes' => $validated['notes'] ?? null,
                 'moved_by' => $request->user()->id,
                 'moved_at' => now(),
             ]);
+
+            return true;
         });
+
+        if (! $recorded) {
+            return back()->with('error', 'Insufficient stock for this issue or negative adjustment.');
+        }
 
         return back()->with('success', 'Stock movement recorded.');
     }

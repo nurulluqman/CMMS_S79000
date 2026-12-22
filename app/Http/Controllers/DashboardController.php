@@ -17,19 +17,31 @@ class DashboardController extends Controller
         $user = $request->user();
 
         $workOrderQuery = WorkOrder::query();
-        if (! $user->can('work_orders.assign')) {
+        if (! $user->can('work_orders.assign') && ! $user->hasRole('Viewer')) {
             $workOrderQuery->where(function ($query) use ($user) {
                 $query->where('assigned_to', $user->id)
                     ->orWhere('supervisor_id', $user->id);
             });
         }
 
+        $activePlans = MaintenancePlan::active()
+            ->with(['asset:id,code,name,current_meter', 'priority:id,name,code'])
+            ->orderBy('next_due_at')
+            ->get();
+
+        $dueStates = $activePlans->mapWithKeys(fn (MaintenancePlan $plan) => [$plan->id => $plan->dueState()]);
+        $duePlans = $activePlans->filter(fn (MaintenancePlan $plan) => $dueStates[$plan->id]['due']);
+        $overduePlans = $activePlans->filter(fn (MaintenancePlan $plan) => $dueStates[$plan->id]['overdue']);
+        $incompletePlans = $activePlans->filter(fn (MaintenancePlan $plan) => $dueStates[$plan->id]['status'] === 'incomplete');
+
         $stats = [
             'total_assets' => Asset::active()->count(),
             'operational_assets' => Asset::active()->whereHas('status', fn ($q) => $q->where('code', 'OPERATIONAL'))->count(),
             'open_work_orders' => (clone $workOrderQuery)->open()->count(),
             'overdue_work_orders' => (clone $workOrderQuery)->overdue()->count(),
-            'due_pm' => MaintenancePlan::due()->count(),
+            'due_pm' => $duePlans->count(),
+            'overdue_pm' => $overduePlans->count(),
+            'incomplete_pm' => $incompletePlans->count(),
             'low_stock' => InventoryItem::active()->lowStock()->count(),
             'downtime_minutes_month' => (clone $workOrderQuery)->whereMonth('created_at', now()->month)->sum('downtime_minutes'),
             'cost_month' => (float) (clone $workOrderQuery)->whereMonth('created_at', now()->month)->sum('total_cost'),
@@ -54,19 +66,26 @@ class DashboardController extends Controller
                 'is_overdue' => $wo->isOverdue(),
             ]);
 
-        $overduePm = MaintenancePlan::with(['asset:id,code,name', 'priority:id,name,code'])
-            ->due()
-            ->orderBy('next_due_at')
-            ->limit(6)
-            ->get()
-            ->map(fn (MaintenancePlan $plan) => [
-                'id' => $plan->id,
-                'code' => $plan->code,
-                'name' => $plan->name,
-                'asset' => $plan->asset?->name,
-                'next_due_at' => $plan->next_due_at?->toDateString(),
-                'priority' => $plan->priority?->name,
-            ]);
+        $overduePm = $duePlans
+            ->sortBy(fn (MaintenancePlan $plan) => $dueStates[$plan->id]['status'] === 'overdue' ? 0 : 1)
+            ->take(6)
+            ->map(function (MaintenancePlan $plan) use ($dueStates) {
+                $state = $dueStates[$plan->id];
+
+                return [
+                    'id' => $plan->id,
+                    'code' => $plan->code,
+                    'name' => $plan->name,
+                    'asset' => $plan->asset?->name,
+                    'next_due_at' => $state['next_due_at'] ?? $plan->next_due_at?->toDateString(),
+                    'priority' => $plan->priority?->name,
+                    'due_status' => $state['status'],
+                    'due_label' => $state['label'],
+                    'due_reason' => $state['reason'],
+                    'warnings' => $state['warnings'],
+                ];
+            })
+            ->values();
 
         $lowStock = InventoryItem::with(['uom:id,name', 'warehouse:id,name'])
             ->active()
@@ -84,7 +103,8 @@ class DashboardController extends Controller
                 'warehouse' => $item->warehouse?->name,
             ]);
 
-        $statusBreakdown = WorkOrder::selectRaw('status_id, count(*) as total')
+        $statusBreakdown = (clone $workOrderQuery)
+            ->selectRaw('status_id, count(*) as total')
             ->whereNotNull('status_id')
             ->groupBy('status_id')
             ->with('status:id,name,code')
@@ -95,7 +115,8 @@ class DashboardController extends Controller
                 'total' => (int) $row->total,
             ]);
 
-        $monthlyCost = WorkOrder::where('created_at', '>=', now()->subMonths(6)->startOfMonth())
+        $monthlyCost = (clone $workOrderQuery)
+            ->where('created_at', '>=', now()->subMonths(6)->startOfMonth())
             ->get(['created_at', 'total_cost'])
             ->groupBy(fn (WorkOrder $wo) => $wo->created_at->format('Y-m'))
             ->map(fn ($rows, $month) => [

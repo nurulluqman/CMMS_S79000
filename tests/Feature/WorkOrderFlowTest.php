@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Asset;
 use App\Models\InventoryItem;
 use App\Models\Lookup;
 use App\Models\User;
@@ -35,9 +36,9 @@ class WorkOrderFlowTest extends TestCase
         $response = $this->actingAs($this->admin())->post('/work-orders', [
             'title' => 'Test pump overhaul',
             'description' => 'Full overhaul of dock pump.',
-            'asset_id' => 1,
+            'asset_id' => Asset::where('code', 'AST-001')->value('id'),
             'type_id' => Lookup::where('type', 'work_order_type')->where('code', 'CORRECTIVE')->value('id'),
-            'status_id' => Lookup::where('type', 'work_order_status')->where('code', 'DRAFT')->value('id'),
+            'status_id' => Lookup::where('type', 'work_order_status')->where('code', 'CLOSED')->value('id'),
             'priority_id' => Lookup::where('type', 'priority')->where('code', 'HIGH')->value('id'),
             'assigned_to' => $this->technician()->id,
             'tasks' => [
@@ -50,6 +51,7 @@ class WorkOrderFlowTest extends TestCase
 
         $response->assertRedirect(route('work-orders.show', $workOrder, absolute: false));
         $this->assertStringStartsWith('WO-', $workOrder->number);
+        $this->assertSame('OPEN', $workOrder->status->code);
         $this->assertCount(2, $workOrder->tasks);
         $this->assertDatabaseHas('work_order_status_history', [
             'work_order_id' => $workOrder->id,
@@ -60,7 +62,9 @@ class WorkOrderFlowTest extends TestCase
     public function test_tasks_labour_parts_and_status_flow_work_together(): void
     {
         $admin = $this->admin();
-        $workOrder = WorkOrder::where('assigned_to', $this->technician()->id)->firstOrFail();
+        $workOrder = WorkOrder::where('assigned_to', $this->technician()->id)
+            ->whereHas('status', fn ($query) => $query->where('code', 'OPEN'))
+            ->firstOrFail();
         $item = InventoryItem::where('current_stock', '>', 2)->firstOrFail();
 
         $this->actingAs($admin)->post("/work-orders/{$workOrder->id}/tasks", [
@@ -104,17 +108,23 @@ class WorkOrderFlowTest extends TestCase
         $this->assertNotNull($workOrder->actual_start);
     }
 
-    public function test_work_order_can_be_approved(): void
+    public function test_submitted_work_order_can_be_closed_by_chief_engineer(): void
     {
         $admin = $this->admin();
-        $workOrder = WorkOrder::where('approval_status', 'pending')->firstOrFail();
+        $workOrder = WorkOrder::whereHas('status', fn ($query) => $query->where('code', 'SUBMITTED'))->firstOrFail();
+        $closed = Lookup::where('type', 'work_order_status')->where('code', 'CLOSED')->firstOrFail();
 
-        $this->actingAs($admin)->post("/work-orders/{$workOrder->id}/approve")
-            ->assertSessionHasNoErrors();
+        $this->actingAs($admin)->post("/work-orders/{$workOrder->id}/status", [
+            'status_id' => $closed->id,
+            'notes' => 'Verified and closed',
+        ])->assertSessionHasNoErrors();
 
         $workOrder->refresh();
+        $this->assertSame('CLOSED', $workOrder->status->code);
         $this->assertSame('approved', $workOrder->approval_status);
         $this->assertSame($admin->id, $workOrder->approved_by);
+        $this->assertSame($admin->id, $workOrder->closed_by);
+        $this->assertNull($workOrder->active_plan_key);
     }
 
     public function test_technician_can_update_an_assigned_work_order_but_not_an_unassigned_one(): void

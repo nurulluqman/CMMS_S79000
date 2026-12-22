@@ -1,28 +1,31 @@
-# InfinityFree Shared Hosting Deployment
+# InfinityFree shared hosting — preserved public demo link
 
-The live public demo is hosted on **InfinityFree** free shared hosting:
+The existing public demo is hosted on **InfinityFree** free shared hosting:
 
-- **URL:** <https://cmms-s79000.infinityfree.me/login>
+- **URL (must remain unchanged):** <https://cmms-s79000.infinityfree.me/login>
+- **Student identifier in hostname:** `s79000` (matches student ID for the project).
 - **Web root:** `htdocs`
 - **PHP:** 8.4 (LiteSpeed)
-- **Database:** MySQL 8 at `sql310.infinityfree.com` (database name `if0_43737286_CMMS_S79000`)
+- **Database:** InfinityFree-provided MySQL/MariaDB (credentials in hosting control panel only)
 
-The site runs on InfinityFree's servers, so the public link stays online when the development laptop is off. No `php artisan serve`, Cloudflare tunnel, or local process is needed.
+The site runs on InfinityFree's servers, so the public link can stay online when the development laptop is off. No `php artisan serve`, Cloudflare Tunnel or local process is needed for this legacy path.
 
-> Credentials (FTP password, MySQL password, `APP_KEY`) are **not** stored in this repository. Keep them in the hosting control panel and in the server-side `.env` only.
+> **Architecture note for MNA4003 Level 4:** InfinityFree shared hosting is **not** the required PostgreSQL + Docker origin path. It is preserved because the user requires the exact public link to remain available. The reproducible PostgreSQL 17 + Docker Compose + optional Cloudflare Tunnel path is documented in `docs/deployment/CLOUDFLARE_DEPLOYMENT.md` and README.
 
----
+> **Current status (22 Dec 2026):** The URL was preserved and the Level 4 release is now deployed to InfinityFree with owner approval. Before deployment, a full phpMyAdmin export (30 tables, ~158 KB SQL) and a remote file backup (253 non-vendor files plus listing; unchanged `vendor/` and `composer.lock` verified) were saved privately outside the repository. The old synthetic database was then reset and seeded with the exact Level 4 dataset via a temporary token-protected PHP script that self-deleted; the server's original `.env` and root `.htaccess` were preserved byte-for-byte. Owner browser checks confirmed `/up` (“Application up”), `/login` (manual password, no quick-fill), a successful Chief Engineer login with the expected dashboard, and `/.env` returning 404. See `docs/testing/TEST_RUN_2026-12-22.md` §7 for observed results, limitations and rollback details.
+
+> Credentials (FTP/account password, MySQL password, `APP_KEY`, demo passwords) are **not** stored in this repository. Keep them in the hosting control panel/password manager and server-side `.env` only. If previously shared in chat/docs, rotate them; deleting a tracked file does not erase Git history.
 
 ## How this deployment is structured
 
 ```text
 htdocs/
 ├── .htaccess              # rewrites / -> /public/ and /storage/* -> storage/app/public/*
-├── .env                   # production config (private)
+├── .env                   # production config (private, never tracked/uploaded from repo)
 ├── app/
 ├── bootstrap/
 ├── config/
-├── database/              # migrations only
+├── database/              # migrations only (no SQLite DB)
 ├── public/
 │   ├── .htaccess          # standard Laravel front-controller rules
 │   ├── index.php
@@ -46,99 +49,86 @@ RewriteRule (.*) /public/$1 [L]
 
 Why this setup:
 
-- InfinityFree fixes the web root to `htdocs`; the rewrite sends every request through `public/` so `.env`, `vendor/`, `storage/logs/`, and source files stay private.
-- InfinityFree does not support symlinks, so `public/storage` is not used. The rewrite serves `/storage/...` directly from `storage/app/public/...`.
-- No SSH, Composer, Node, cron, queue worker, or Redis on the free plan. Dependencies and frontend assets are built locally and uploaded ready to run.
-- Runtime settings: `SESSION_DRIVER=file`, `CACHE_STORE=file`, `QUEUE_CONNECTION=sync`, `APP_ENV=production`, `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true`.
-- HTTPS is terminated by InfinityFree with `HTTPS=on` visible to PHP, so `TRUSTED_PROXIES` is left empty.
+- InfinityFree fixes the web root to `htdocs`; the rewrite sends requests through `public/` so `.env`, `vendor/`, `storage/logs/` and source files are not directly served.
+- InfinityFree does not support symlinks, so `public/storage` is not used; `/storage/...` maps to `storage/app/public/...`.
+- No SSH, Composer, Node, cron, queue worker or Redis on the free plan. Build dependencies/frontend assets locally and upload ready to run.
+- Runtime settings on this host: `SESSION_DRIVER=file`, `CACHE_STORE=file`, `QUEUE_CONNECTION=sync`, `APP_ENV=production`, `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true`.
+- HTTPS is terminated by InfinityFree with `HTTPS=on` visible to PHP; `TRUSTED_PROXIES` stays empty for this host. Do not reuse the Docker reverse-proxy value `172.28.0.0/16` on InfinityFree unless the host setup actually uses that proxy.
+- Because InfinityFree uses MySQL/MariaDB, the shared migration paths remain dual-compatible (`MySQL/PostgreSQL/SQLite` where practical). The required PostgreSQL verification was performed on the Docker Compose path, not on this shared host.
 
----
-
-## First deployment (already completed)
+## First deployment (historical, already completed)
 
 1. Created the InfinityFree hosting account and MySQL database.
-2. Built a production package locally:
-   - `composer install --no-dev --prefer-dist` (avoids dev packages and keeps `vendor/composer/autoload_classmap.php` under 1 MB)
-   - `npm run build` for `public/build`
-   - excluded `node_modules`, tests, SQLite database, and `public/storage`
-3. Generated the MySQL schema and demo data from the Laravel migrations + seeders, then imported it into the InfinityFree database using a temporary one-time PHP script (deleted afterwards).
-4. Uploaded the package via FTP to `htdocs`, alongside the production `.env` and root `.htaccess`.
-5. Removed temporary deployment scripts and verified:
-   - `/login`, `/up`, `/dashboard`, assets, work orders, PM plans, inventory, reports, settings, exports
-   - admin and technician logins
-   - attachment upload to `/storage/...` and delete
-   - `/.env`, `/composer.json`, `/vendor/autoload.php`, `/artisan` return 404
+2. Built a production package locally (`composer install --no-dev --prefer-dist`, `npm run build`, excluded `node_modules`, tests, SQLite database and `public/storage`).
+3. Applied schema and synthetic demo data to the InfinityFree MySQL database using a temporary one-time PHP script, then deleted the script.
+4. Uploaded the package via FTP to `htdocs` with production `.env` and root `.htaccess`.
+5. Verified `/login`, `/up`, `/dashboard`, assets, work orders, PM plans, inventory, reports, settings, exports, login and attachment upload/delete; protected files returned 404.
 
----
+The historical deployment predates the Level 4 role/lifecycle alignment. Its remote database and uploaded code may still reflect the earlier release until the owner deploys this release.
 
-## Deploying future changes
+## Deploying this release to InfinityFree (completed 22 Dec 2026)
 
-There is no Git auto-deploy on the free plan. Changes made in the repository must be uploaded again.
+Actual deployment record (22 Dec 2026):
 
-### 1. Build locally
+- **Database backup:** full phpMyAdmin database export (`if0_43737286_CMMS_S79000.sql.zip`, 19 KB compressed / ~158 KB SQL, 30 `CREATE TABLE` statements, old schema with 10 migrations) verified before any destructive step; SHA-256 `1066156ebb4be14fd99d173e4c308a4f8fbb0906cad10d4f2cdd8207fde9b0dc`. Private copies of remote `.env` (1014 bytes) and root `.htaccess` (105 bytes) were saved in the untracked local backup.
+- **File backup:** remote listing and all 253 non-vendor files under `/htdocs` downloaded to the private backup; `vendor/` was left untouched because remote `composer.json`/`composer.lock` already matched the release.
+- **Release upload:** 98 changed/new files (application code, Level 4 migration/seeders, `config/demo.php`, rebuilt `public/build/` manifest and assets) uploaded via FTP. Server-side `.env`, root `.htaccess`, `vendor/`, `storage/` and unchanged files were not overwritten.
+- **Schema/data reset:** owner-approved fresh migrate + seed ran on the live MySQL database through a temporary token-protected PHP script under `public/`; the script self-deleted after running and was confirmed absent by FTP. Temporary `DEMO_*` values were added to server `.env` for seeding only, then the original `.env` was restored byte-for-byte. Temporary deploy script, deploy token, `.env.deploy.local` credentials and result files were removed; backups remain untracked/private in `/backups/`.
+- **Observed server result:** `DEPLOY_DB_OK`; counts 1 vessel, 10 assets, 8 maintenance plans (3 calendar, 3 meter, 2 dual), 6 work orders (OPEN 1, IN_PROGRESS 1, SUBMITTED 1, CLOSED 3), 6 inventory items, 3 users, 3 roles (`Chief Engineer`, `Technician`, `Viewer`), status lookup list `OPEN, IN_PROGRESS, SUBMITTED, CLOSED`; password-hash checks passed for all three demo emails; schema checks for `vessels`, `active_plan_key` and `meter_interval_hours` returned true.
+- **Owner browser verification:** `/up` showed “Application up”; `/login` loaded and required manual password; Chief Engineer (`admin@aab.test`) login succeeded and the dashboard showed Active assets 10, Open work orders 3, PM due 6, Low stock 1, Maintenance cost RM 562.50, PM compliance 67%, Assets under maintenance 0; `/.env` returned 404.
+- **Agent network limitation:** plain HTTP fetches from the agent environment still receive InfinityFree's JavaScript challenge/TLS EOF; this is bot/network filtering, not a site outage. Browser checks by the owner are authoritative for the public host. Automated feature tests (84 passed / 500 assertions on SQLite and PostgreSQL) cover role separation, lifecycle and integrity rules; owner should still capture live screenshots/recording and rotate previously exposed credentials.
+- **Rollback (only with owner approval):** the pre-reset full DB export (`database-full.sql.zip`) and pre-change `htdocs/` non-vendor files are retained privately and untracked under `backups/infinityfree-2026-12-22/`. Rollback would restore the old DB through phpMyAdmin and re-upload the old application files while keeping server `.env`/`vendor`; that would revert the live demo to the legacy November schema/data, so it is a contingency only — do not restore it silently. Take a fresh backup of the current Level 4 database before any future change.
 
-From the project root (or a staging copy):
+### Future release procedure
 
-```bash
-npm run build
-composer install --no-dev --prefer-dist --no-interaction
-```
+1. **Back up first:** phpMyAdmin export of the remote database and download `/htdocs/storage/app/public/` plus the private server `.env`. Store off-host privately.
+2. **Prepare schema/data deliberately:** this release adds the Level 4 migration (`2026_12_22_000001_add_level4_schema.php`) and changes seeds/roles/statuses. `db:seed` on an existing remote database is **not** a safe incremental migration:
+   - apply the new migration and convert/cleanup legacy roles, statuses (`APPROVED` → exact lifecycle) and seeded records with a reviewed plan;
+   - do not blindly run `migrate:fresh --seed` against the live database unless a deliberate reset is approved;
+   - existing demo account hashes should be rotated by the owner; new seed passwords are supplied via server env `DEMO_*` only for fresh seeding.
+3. **Build locally:**
+   ```bash
+   npm ci --legacy-peer-deps --no-audit --no-fund
+   npm run build
+   composer install --no-dev --prefer-dist --no-interaction
+   ```
+   Do not upload `node_modules`, `tests`, `database/database.sqlite`, local `.env`, `public/storage`, logs, dumps or Cloudflare tokens.
+4. **Upload changed files via FTP/control panel** (host/username from InfinityFree panel; no credentials in repo):
+   - upload application changes into `/htdocs`;
+   - upload rebuilt frontend into `/htdocs/public/build/`;
+   - upload production `vendor/` only when `composer.lock` changes;
+   - keep server-side `/htdocs/.env` and `/htdocs/.htaccess` intact and private.
+   - For larger updates, zip/extract with a temporary token-protected script and **delete archive and script immediately**.
+5. **Verify after deploy** from a second network/device:
+   - `https://cmms-s79000.infinityfree.me/login` and `/up`;
+   - login as Chief Engineer, Technician, Viewer with private credentials;
+   - dashboard/plans/work-orders/inventory/reports; lifecycle and viewer-denied action;
+   - attachment upload/delete; `/.env`, `/composer.json`, `/vendor/autoload.php`, `/artisan` return 404;
+   - verify no demo password quick-fill remains on Login page.
 
-Do not upload `node_modules`, `tests`, `database/database.sqlite`, `.env` from local development, or `public/storage`.
+### Database changes
 
-### 2. Upload changed files
-
-Use an FTP client (FileZilla, or `curl`/`lftp`) with the FTP host and username shown in the InfinityFree control panel, port `21`.
-
-- Upload application changes into `/htdocs`.
-- Upload rebuilt frontend files into `/htdocs/public/build/`.
-- Upload production `vendor/` only when `composer.lock` changes.
-- Keep the server-side `/htdocs/.env` and `/htdocs/.htaccess` intact.
-
-For larger updates, zip the prepared package, upload the zip, extract it with a temporary token-protected PHP script, then **delete both the archive and the script immediately**. Do not leave extraction scripts on the server.
-
-### 3. Database changes
-
-If migrations change the schema:
-
-1. Run new migrations locally against a MySQL 8 database (or generate the SQL from the migration).
-2. Export only the new schema/data changes from phpMyAdmin or `mysqldump --no-data`/inserts as appropriate.
-3. Import through **phpMyAdmin** in the InfinityFree control panel (remote MySQL is blocked on the free plan).
-4. Avoid re-importing the full demo dump over live data unless you intend to reset the demo.
-
-### 4. Verify after every deploy
-
-- <https://cmms-s79000.infinityfree.me/login>
-- <https://cmms-s79000.infinityfree.me/up>
-- Sign in as Admin and Technician; open Dashboard, Assets, Work Orders, PM Plans, Inventory, Reports.
-- Upload and delete a work-order attachment.
-- Confirm these return 404: `/.env`, `/composer.json`, `/vendor/autoload.php`, `/artisan`.
-
----
+If applying only migrations: review SQL generated for MySQL, import through phpMyAdmin, then verify exact role/status/seed alignment. If schema changes fail, rollback from the backup; do not leave partial live data.
 
 ## Backups
 
-No automatic backups are included on the free plan.
+No automatic backups are guaranteed on the free plan.
 
-- **Database:** phpMyAdmin → select `if0_43737286_CMMS_S79000` → Export → SQL.
+- **Database:** phpMyAdmin → select database → Export → SQL (protect file; never commit).
 - **Uploaded files:** download `/htdocs/storage/app/public/` via FTP.
-- **Configuration:** keep a private copy of the server `.env` (never commit it).
+- **Configuration:** private copy of server `.env` in a password manager/secure store.
+- **Restore:** create/select target database, import SQL via phpMyAdmin, restore uploaded storage, then verify login/history/attachments. This is separate from the PostgreSQL custom-format restore evidence.
 
----
+## Free-plan limits
 
-## Free-plan limits to know
-
-- No SSH, Composer, cron, queue workers, Redis, or symlinks.
-- Daily hit limit (about 50,000) and CPU/inode limits.
-- Accounts with no visitors for 30 days may be deactivated; log in to the InfinityFree dashboard to reactivate.
-- Free hosting has no uptime SLA; for a guaranteed production SLA, move to the Docker/VPS setup in [DEPLOYMENT.md](DEPLOYMENT.md).
-- PHP upload limit is 20 MB on the server; the app itself limits attachments to 10 MB.
-
----
+- No SSH, Composer, cron, queue worker, Redis or symlinks.
+- Daily hit limit and CPU/inode limits; accounts with no visitors for ~30 days may be deactivated (log in to InfinityFree dashboard to reactivate).
+- No uptime SLA; owner browser checks confirmed it live on 22 Dec 2026, but plain automated fetches may hit the provider's JavaScript challenge/TLS filtering — verify in a browser and check provider status/account.
+- PHP upload limit ~20 MB; app limits attachments to 10 MB.
+- For reliable 24/7 PostgreSQL/Docker hosting, use an approved always-on host + Cloudflare Tunnel path.
 
 ## Security notes
 
-- The FTP/MySQL/account passwords were shared during initial setup. Change them after confirming the site works.
-- If the **MySQL password** is changed, update `DB_PASSWORD` in `/htdocs/.env` at the same time via FTP/File Manager.
-- If the **FTP password** is changed, update the FTP client/credentials used for future deployments.
-- Never commit `.env`, credentials, database dumps, or temporary deployment scripts to Git.
+- The FTP/MySQL/account passwords were shared during initial setup per earlier notes. Change them now; if MySQL password changes, update server `.env` simultaneously via control panel/FTP. If FTP password changes, update deployment credentials. After this deployment, `.env.deploy.local` and the temporary password helper were deleted; keep future deployment credentials only in a password manager or recreated private untracked file.
+- Rotate demo account passwords and deliver new marking credentials only through the approved private channel. Rotate any exposed `APP_KEY`/session consequences as needed.
+- Never commit `.env`, credentials, database dumps, SQLite files, logs or temporary deployment scripts. Review screenshots/logs for secrets before submission.

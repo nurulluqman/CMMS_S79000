@@ -5,7 +5,7 @@ FROM node:22-bookworm-slim AS assets
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund
+RUN npm ci --legacy-peer-deps --no-audit --no-fund
 
 COPY tsconfig.json vite.config.js postcss.config.js tailwind.config.js ./
 COPY resources ./resources
@@ -17,6 +17,7 @@ RUN npm run build
 FROM dunglas/frankenphp:1-php8.4 AS base
 
 RUN install-php-extensions \
+        pdo_pgsql \
         pdo_mysql \
         redis \
         bcmath \

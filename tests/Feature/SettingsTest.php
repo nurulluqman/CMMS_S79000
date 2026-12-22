@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -25,13 +26,14 @@ class SettingsTest extends TestCase
     public function test_admin_can_create_and_update_a_user_with_roles(): void
     {
         $admin = $this->admin();
+        $password = Str::password(24);
 
         $this->actingAs($admin)->post('/settings/users', [
             'name' => 'Test Technician',
             'email' => 'test.tech@aab.test',
             'employee_no' => 'AAB-9001',
-            'password' => 'Password@123',
-            'password_confirmation' => 'Password@123',
+            'password' => $password,
+            'password_confirmation' => $password,
             'roles' => ['Technician'],
             'is_active' => true,
         ])->assertSessionHasNoErrors();
@@ -43,13 +45,13 @@ class SettingsTest extends TestCase
             'name' => 'Updated Technician',
             'email' => 'test.tech@aab.test',
             'employee_no' => 'AAB-9001',
-            'roles' => ['Technician', 'Storekeeper'],
+            'roles' => ['Technician', 'Viewer'],
             'is_active' => true,
         ])->assertSessionHasNoErrors();
 
         $user->refresh();
         $this->assertSame('Updated Technician', $user->name);
-        $this->assertTrue($user->hasAllRoles(['Technician', 'Storekeeper']));
+        $this->assertTrue($user->hasAllRoles(['Technician', 'Viewer']));
     }
 
     public function test_admin_can_deactivate_another_user_but_not_self(): void
@@ -87,10 +89,10 @@ class SettingsTest extends TestCase
         $this->assertTrue($role->fresh()->hasPermissionTo('work_orders.view'));
     }
 
-    public function test_super_admin_keeps_all_permissions(): void
+    public function test_chief_engineer_keeps_all_permissions(): void
     {
         $admin = $this->admin();
-        $role = Role::where('name', 'Super Admin')->firstOrFail();
+        $role = Role::where('name', 'Chief Engineer')->firstOrFail();
         $permissionCount = $role->permissions()->count();
 
         $this->actingAs($admin)->put("/settings/roles/{$role->id}", [

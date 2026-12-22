@@ -27,27 +27,24 @@ class AccessControlTest extends TestCase
     {
         $response = $this->post('/login', [
             'email' => 'user@aab.test',
-            'password' => 'User@12345',
+            'password' => $this->demoPassword('technician'),
         ]);
 
         $response->assertRedirect(route('work-orders.index', absolute: false));
         $this->assertAuthenticatedAs($this->user('user@aab.test'));
     }
 
-    public function test_storekeeper_lands_on_inventory_after_login(): void
+    public function test_viewer_lands_on_dashboard_and_can_open_reports(): void
     {
         $this->post('/login', [
-            'email' => 'storekeeper@aab.test',
-            'password' => 'Password@123',
-        ])->assertRedirect(route('inventory.index', absolute: false));
-    }
+            'email' => 'viewer@aab.test',
+            'password' => $this->demoPassword('viewer'),
+        ])->assertRedirect(route('dashboard', absolute: false));
 
-    public function test_auditor_lands_on_reports_after_login(): void
-    {
-        $this->post('/login', [
-            'email' => 'auditor@aab.test',
-            'password' => 'Password@123',
-        ])->assertRedirect(route('reports.index', absolute: false));
+        $viewer = $this->user('viewer@aab.test');
+        $this->actingAs($viewer)->get('/reports')->assertOk();
+        $this->actingAs($viewer)->get('/work-orders')->assertOk();
+        $this->actingAs($viewer)->get('/inventory')->assertOk();
     }
 
     public function test_technician_only_sees_assigned_or_supervised_work_orders(): void
@@ -128,7 +125,7 @@ class AccessControlTest extends TestCase
 
         $this->post('/login', [
             'email' => 'user@aab.test',
-            'password' => 'User@12345',
+            'password' => $this->demoPassword('technician'),
         ])->assertSessionHasErrors('email');
 
         $this->assertGuest();

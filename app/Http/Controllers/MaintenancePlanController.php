@@ -6,9 +6,12 @@ use App\Models\Asset;
 use App\Models\Lookup;
 use App\Models\MaintenancePlan;
 use App\Models\WorkOrder;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -17,7 +20,7 @@ class MaintenancePlanController extends Controller
     public function index(Request $request): Response
     {
         $query = MaintenancePlan::query()
-            ->with(['asset:id,code,name', 'priority:id,name,code'])
+            ->with(['asset:id,code,name,current_meter', 'priority:id,name,code'])
             ->when($request->search, function ($q, $search) {
                 $q->where(function ($inner) use ($search) {
                     $inner->where('code', 'like', "%{$search}%")
@@ -31,21 +34,33 @@ class MaintenancePlanController extends Controller
             ->orderByRaw('next_due_at is null, next_due_at asc');
 
         return Inertia::render('MaintenancePlans/Index', [
-            'plans' => $query->paginate(15)->withQueryString()->through(fn (MaintenancePlan $plan) => [
-                'id' => $plan->id,
-                'code' => $plan->code,
-                'name' => $plan->name,
-                'asset' => $plan->asset?->name,
-                'asset_code' => $plan->asset?->code,
-                'frequency' => $plan->frequency_type === 'meter'
-                    ? 'Every '.$plan->interval_value.' '.$plan->interval_unit
-                    : 'Every '.$plan->interval_value.' '.$plan->interval_unit,
-                'next_due_at' => $plan->next_due_at?->toDateString(),
-                'priority' => $plan->priority?->name,
-                'priority_code' => $plan->priority?->code,
-                'is_due' => $plan->isDue(),
-                'is_active' => $plan->is_active,
-            ]),
+            'plans' => $query->paginate(15)->withQueryString()->through(function (MaintenancePlan $plan) {
+                $due = $plan->dueState();
+
+                return [
+                    'id' => $plan->id,
+                    'code' => $plan->code,
+                    'name' => $plan->name,
+                    'asset' => $plan->asset?->name,
+                    'asset_code' => $plan->asset?->code,
+                    'frequency' => match ($plan->frequency_type) {
+                        'dual' => 'Every '.$plan->interval_value.' '.$plan->interval_unit.' OR '.$plan->meter_interval_hours.' running hours',
+                        'meter' => 'Every '.$plan->interval_value.' running hours',
+                        default => 'Every '.$plan->interval_value.' '.$plan->interval_unit,
+                    },
+                    'frequency_type' => $plan->frequency_type,
+                    'next_due_at' => $due['next_due_at'] ?? $plan->next_due_at?->toDateString(),
+                    'priority' => $plan->priority?->name,
+                    'priority_code' => $plan->priority?->code,
+                    'is_due' => $due['due'],
+                    'is_overdue' => $due['overdue'],
+                    'due_status' => $due['status'],
+                    'due_label' => $due['label'],
+                    'due_reason' => $due['reason'],
+                    'warnings' => $due['warnings'],
+                    'is_active' => $plan->is_active,
+                ];
+            }),
             'filters' => $request->only(['search', 'asset_id', 'due', 'active']),
             'options' => [
                 'assets' => Asset::active()->orderBy('name')->get(['id', 'code', 'name']),
@@ -56,7 +71,7 @@ class MaintenancePlanController extends Controller
     public function create(): Response
     {
         return Inertia::render('MaintenancePlans/Create', [
-            'assets' => Asset::active()->orderBy('name')->get(['id', 'code', 'name']),
+            'assets' => Asset::active()->orderBy('name')->get(['id', 'code', 'name', 'current_meter']),
             'options' => [
                 'priorities' => Lookup::options('priority'),
                 'frequencies' => Lookup::options('maintenance_frequency'),
@@ -81,7 +96,7 @@ class MaintenancePlanController extends Controller
     {
         return Inertia::render('MaintenancePlans/Edit', [
             'plan' => $pmPlan,
-            'assets' => Asset::active()->orderBy('name')->get(['id', 'code', 'name']),
+            'assets' => Asset::active()->orderBy('name')->get(['id', 'code', 'name', 'current_meter']),
             'options' => [
                 'priorities' => Lookup::options('priority'),
                 'frequencies' => Lookup::options('maintenance_frequency'),
@@ -113,74 +128,125 @@ class MaintenancePlanController extends Controller
     {
         abort_unless($request->user()->can('pm_plans.generate'), 403);
 
-        $existing = WorkOrder::where('maintenance_plan_id', $pmPlan->id)->open()->exists();
-        if ($existing) {
-            return back()->with('error', 'An open work order already exists for this plan.');
+        if (! $pmPlan->is_active) {
+            return back()->with('error', 'Inactive maintenance plans cannot generate work orders.');
         }
 
-        $approvedStatus = Lookup::where('type', 'work_order_status')->where('code', 'APPROVED')->first();
+        $openStatus = Lookup::where('type', 'work_order_status')->where('code', 'OPEN')->first();
+        if (! $openStatus) {
+            return back()->with('error', 'The Open work-order status is not configured.');
+        }
+
         $preventiveType = Lookup::where('type', 'work_order_type')->where('code', 'PREVENTIVE')->first();
 
-        $workOrder = WorkOrder::create([
-            'title' => 'Preventive maintenance: '.$pmPlan->name,
-            'description' => $pmPlan->instructions,
-            'asset_id' => $pmPlan->asset_id,
-            'maintenance_plan_id' => $pmPlan->id,
-            'type_id' => $preventiveType?->id,
-            'status_id' => $approvedStatus?->id,
-            'priority_id' => $pmPlan->priority_id,
-            'scheduled_start' => now(),
-            'scheduled_end' => now()->addHours((float) $pmPlan->estimated_hours ?: 2),
-            'approval_status' => 'approved',
-            'approved_by' => $request->user()->id,
-            'approved_at' => now(),
-            'created_by' => $request->user()->id,
-            'updated_by' => $request->user()->id,
-        ]);
+        try {
+            $workOrder = DB::transaction(function () use ($request, $pmPlan, $openStatus, $preventiveType) {
+                $lockedPlan = MaintenancePlan::whereKey($pmPlan->id)->lockForUpdate()->firstOrFail();
 
-        $workOrder->statusHistory()->create([
-            'to_status_id' => $workOrder->status_id,
-            'changed_by' => $request->user()->id,
-            'notes' => 'Generated from maintenance plan '.$pmPlan->code,
-        ]);
+                // The nullable unique active_plan_key column is the database
+                // guard against two active work orders for one plan.
+                if (WorkOrder::where('active_plan_key', $lockedPlan->id)->exists()) {
+                    return null;
+                }
 
-        $pmPlan->update([
-            'last_done_at' => now(),
-            'last_meter' => $pmPlan->asset?->current_meter,
-            'next_due_at' => $this->nextDue($pmPlan),
-        ]);
+                $workOrder = WorkOrder::create([
+                    'title' => 'Preventive maintenance: '.$lockedPlan->name,
+                    'description' => $lockedPlan->instructions,
+                    'asset_id' => $lockedPlan->asset_id,
+                    'maintenance_plan_id' => $lockedPlan->id,
+                    'active_plan_key' => $lockedPlan->id,
+                    'type_id' => $preventiveType?->id,
+                    'status_id' => $openStatus->id,
+                    'priority_id' => $lockedPlan->priority_id,
+                    'requested_by' => $request->user()->id,
+                    'scheduled_start' => now(),
+                    'scheduled_end' => now()->addHours((float) $lockedPlan->estimated_hours ?: 2),
+                    'approval_status' => 'pending',
+                    'created_by' => $request->user()->id,
+                    'updated_by' => $request->user()->id,
+                ]);
 
-        return redirect()->route('work-orders.show', $workOrder)->with('success', 'Work order generated from plan.');
-    }
+                $workOrder->statusHistory()->create([
+                    'to_status_id' => $workOrder->status_id,
+                    'changed_by' => $request->user()->id,
+                    'notes' => 'Generated from maintenance plan '.$lockedPlan->code.'; plan baseline is unchanged until closure.',
+                ]);
 
-    private function nextDue(MaintenancePlan $plan): ?\DateTimeInterface
-    {
-        $value = (int) $plan->interval_value;
-        $base = now();
+                return $workOrder;
+            });
+        } catch (QueryException $exception) {
+            report($exception);
 
-        return match ($plan->interval_unit) {
-            'days' => $base->copy()->addDays($value),
-            'weeks' => $base->copy()->addWeeks($value),
-            'months' => $base->copy()->addMonths($value),
-            'years' => $base->copy()->addYears($value),
-            default => $base->copy()->addMonths($value),
-        };
+            return back()->with('error', 'An active work order already exists for this plan.');
+        }
+
+        if (! $workOrder) {
+            return back()->with('error', 'An active work order already exists for this plan.');
+        }
+
+        return redirect()->route('work-orders.show', $workOrder)->with('success', 'Work order generated from plan. The plan baseline will be updated only when the work order is closed.');
     }
 
     private function validated(Request $request, ?MaintenancePlan $plan = null): array
     {
-        return $request->validate([
+        $frequency = $request->input('frequency_type');
+        $calendarUnit = $frequency === 'meter'
+            ? Rule::in(['hours'])
+            : Rule::in(['days', 'weeks', 'months', 'years']);
+
+        $validated = $request->validate([
             'asset_id' => ['required', 'exists:assets,id'],
             'code' => ['required', 'string', 'max:50', Rule::unique('maintenance_plans', 'code')->ignore($plan?->id)],
             'name' => ['required', 'string', 'max:255'],
-            'frequency_type' => ['required', 'in:calendar,meter'],
+            'frequency_type' => ['required', Rule::in(['calendar', 'meter', 'dual'])],
             'interval_value' => ['required', 'integer', 'min:1'],
-            'interval_unit' => ['required', 'in:days,weeks,months,years,hours'],
-            'next_due_at' => ['nullable', 'date'],
+            'interval_unit' => ['required', $calendarUnit],
+            'last_done_at' => ['nullable', 'date'],
+            'last_meter' => ['nullable', 'numeric', 'min:0'],
+            'meter_interval_hours' => ['nullable', 'required_if:frequency_type,dual', 'numeric', 'gt:0'],
             'priority_id' => ['nullable', 'exists:lookups,id'],
             'estimated_hours' => ['nullable', 'numeric', 'min:0'],
             'instructions' => ['nullable', 'string'],
-            'is_active' => ['boolean'],
+            'source_label' => ['nullable', 'string', 'max:255'],
+            'is_active' => ['sometimes', 'boolean'],
         ]);
+
+        $isActive = array_key_exists('is_active', $validated)
+            ? (bool) $validated['is_active']
+            : (bool) ($plan?->is_active ?? true);
+        $validated['is_active'] = $isActive;
+
+        $effectiveLastDone = array_key_exists('last_done_at', $validated)
+            ? $validated['last_done_at']
+            : $plan?->last_done_at;
+        $effectiveLastMeter = array_key_exists('last_meter', $validated)
+            ? $validated['last_meter']
+            : $plan?->last_meter;
+
+        if ($validated['frequency_type'] === 'meter') {
+            $validated['interval_unit'] = 'hours';
+            $validated['meter_interval_hours'] = null;
+        } elseif ($validated['frequency_type'] === 'calendar') {
+            $validated['meter_interval_hours'] = null;
+            $validated['last_meter'] = null;
+        }
+
+        if ($isActive) {
+            $baselineErrors = [];
+
+            if (in_array($validated['frequency_type'], ['calendar', 'dual'], true) && $effectiveLastDone === null) {
+                $baselineErrors['last_done_at'] = 'An active calendar or dual plan requires a last completion date baseline.';
+            }
+
+            if (in_array($validated['frequency_type'], ['meter', 'dual'], true) && $effectiveLastMeter === null) {
+                $baselineErrors['last_meter'] = 'An active running-hour or dual plan requires a last meter baseline.';
+            }
+
+            if ($baselineErrors !== []) {
+                throw ValidationException::withMessages($baselineErrors);
+            }
+        }
+
+        return $validated;
     }
 }

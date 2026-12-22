@@ -58,6 +58,11 @@ type WorkOrder = {
     scheduled_end: string | null;
     actual_start: string | null;
     actual_end: string | null;
+    submitted_at: string | null;
+    return_reason: string | null;
+    actual_hours: string | number | null;
+    actual_meter: string | number | null;
+    completion_notes: string | null;
     downtime_minutes: number;
     labor_cost: string | number;
     parts_cost: string | number;
@@ -78,7 +83,12 @@ type WorkOrder = {
     supervisor?: { name: string } | null;
     requester?: { name: string } | null;
     approver?: { name: string } | null;
-    maintenance_plan?: { id: number; code: string; name: string } | null;
+    maintenance_plan?: {
+        id: number;
+        code: string;
+        name: string;
+        frequency_type?: string;
+    } | null;
     tasks: Array<{
         id: number;
         sequence: number;
@@ -150,8 +160,37 @@ export default function ShowWorkOrder({
     const [partOpen, setPartOpen] = useState(false);
     const [uploading, setUploading] = useState(false);
 
-    const statusForm = useForm({
-        status_id: workOrder.status_id ?? ('' as number | ''),
+    const statusValue = (code: string) =>
+        options.statuses.find((status) => status.code === code)?.value ?? '';
+
+    const startForm = useForm({
+        status_id: statusValue('IN_PROGRESS') as number | '',
+    });
+
+    const submitForm = useForm<{
+        status_id: number | '';
+        notes: string;
+        actual_end: string;
+        actual_hours: string;
+        actual_meter: string;
+        completion_notes: string;
+    }>({
+        status_id: statusValue('SUBMITTED'),
+        notes: '',
+        actual_end: '',
+        actual_hours: '',
+        actual_meter: '',
+        completion_notes: '',
+    });
+
+    const returnForm = useForm({
+        status_id: statusValue('IN_PROGRESS') as number | '',
+        return_reason: '',
+        notes: '',
+    });
+
+    const closeForm = useForm({
+        status_id: statusValue('CLOSED') as number | '',
         notes: '',
     });
 
@@ -181,12 +220,37 @@ export default function ShowWorkOrder({
         quantity: '1',
     });
 
-    const submitStatus: FormEventHandler = (event) => {
-        event.preventDefault();
-        statusForm.post(`/work-orders/${workOrder.id}/status`, {
+    const startWork = () => {
+        startForm.post(`/work-orders/${workOrder.id}/status`, {
             preserveScroll: true,
-            onSuccess: () => statusForm.reset('notes'),
         });
+    };
+
+    const submitForClosure: FormEventHandler = (event) => {
+        event.preventDefault();
+        submitForm.post(`/work-orders/${workOrder.id}/status`, {
+            preserveScroll: true,
+        });
+    };
+
+    const returnToProgress: FormEventHandler = (event) => {
+        event.preventDefault();
+        returnForm.post(`/work-orders/${workOrder.id}/status`, {
+            preserveScroll: true,
+        });
+    };
+
+    const closeWorkOrder: FormEventHandler = (event) => {
+        event.preventDefault();
+        if (
+            window.confirm(
+                'Close this work order? This updates the maintenance plan baseline from the actual completion details.',
+            )
+        ) {
+            closeForm.post(`/work-orders/${workOrder.id}/status`, {
+                preserveScroll: true,
+            });
+        }
     };
 
     const submitTask: FormEventHandler = (event) => {
@@ -225,16 +289,6 @@ export default function ShowWorkOrder({
             {},
             { preserveScroll: true },
         );
-    };
-
-    const approve = () => {
-        if (window.confirm('Approve this work order?')) {
-            router.post(
-                `/work-orders/${workOrder.id}/approve`,
-                {},
-                { preserveScroll: true },
-            );
-        }
     };
 
     const remove = () => {
@@ -298,17 +352,6 @@ export default function ShowWorkOrder({
                                 Edit
                             </LinkButton>
                         )}
-                        {workOrder.approval_status === 'pending' &&
-                            can('work_orders.approve') && (
-                                <Button
-                                    variant="secondary"
-                                    size="sm"
-                                    onClick={approve}
-                                >
-                                    <ShieldCheck className="h-4 w-4" />
-                                    Approve
-                                </Button>
-                            )}
                         {can('work_orders.delete') && (
                             <Button variant="danger" size="sm" onClick={remove}>
                                 <Trash2 className="h-4 w-4" />
@@ -410,6 +453,16 @@ export default function ShowWorkOrder({
                             <p className="whitespace-pre-line text-sm leading-relaxed text-slate-600">
                                 {workOrder.description || 'No description provided.'}
                             </p>
+                            {workOrder.completion_notes && (
+                                <div className="mt-4 rounded-lg border border-emerald-100 bg-emerald-50/50 p-3">
+                                    <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-700">
+                                        Completion notes
+                                    </p>
+                                    <p className="mt-1 whitespace-pre-line text-sm text-slate-700">
+                                        {workOrder.completion_notes}
+                                    </p>
+                                </div>
+                            )}
                         </CardBody>
                     </Card>
 
@@ -761,7 +814,7 @@ export default function ShowWorkOrder({
                     </Card>
 
                     <Card>
-                        <CardHeader title="Approval" />
+                        <CardHeader title="Closure record" />
                         <CardBody className="space-y-2 text-xs">
                             <div className="flex items-center justify-between">
                                 <span className="text-slate-500">Status</span>
@@ -779,6 +832,28 @@ export default function ShowWorkOrder({
                                 </Badge>
                             </div>
                             <div className="flex items-center justify-between">
+                                <span className="text-slate-500">Submitted at</span>
+                                <span className="font-medium text-slate-800">
+                                    {formatDateTime(workOrder.submitted_at)}
+                                </span>
+                            </div>
+                            <div className="flex items-center justify-between">
+                                <span className="text-slate-500">Actual hours</span>
+                                <span className="font-medium text-slate-800">
+                                    {workOrder.actual_hours !== null
+                                        ? formatNumber(workOrder.actual_hours, 2)
+                                        : '—'}
+                                </span>
+                            </div>
+                            <div className="flex items-center justify-between">
+                                <span className="text-slate-500">Actual meter</span>
+                                <span className="font-medium text-slate-800">
+                                    {workOrder.actual_meter !== null
+                                        ? formatNumber(workOrder.actual_meter, 2)
+                                        : '—'}
+                                </span>
+                            </div>
+                            <div className="flex items-center justify-between">
                                 <span className="text-slate-500">Approved by</span>
                                 <span className="font-medium text-slate-800">
                                     {workOrder.approver?.name ?? '—'}
@@ -790,90 +865,261 @@ export default function ShowWorkOrder({
                                     {formatDateTime(workOrder.approved_at)}
                                 </span>
                             </div>
-                            {workOrder.approval_status === 'pending' &&
-                                can('work_orders.approve') && (
-                                    <Button
-                                        className="mt-2 w-full"
-                                        variant="secondary"
-                                        onClick={approve}
-                                    >
-                                        <ShieldCheck className="h-4 w-4" />
-                                        Approve work order
-                                    </Button>
-                                )}
+                            {workOrder.return_reason && (
+                                <div className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-amber-900">
+                                    <p className="text-[10px] font-semibold uppercase tracking-wide">
+                                        Last return reason
+                                    </p>
+                                    <p className="mt-1">{workOrder.return_reason}</p>
+                                </div>
+                            )}
                         </CardBody>
                     </Card>
 
-                    {can('work_orders.update') && (
-                        <Card>
-                            <CardHeader
-                                title="Update status"
-                                description="Move the job through its workflow"
-                            />
-                            <CardBody>
-                                <form
-                                    onSubmit={submitStatus}
-                                    className="space-y-3"
-                                >
-                                    <Field
-                                        label="New status"
-                                        error={statusForm.errors.status_id}
-                                    >
-                                        <Select
-                                            value={statusForm.data.status_id}
-                                            onChange={(event) =>
-                                                statusForm.setData(
-                                                    'status_id',
-                                                    event.target.value
-                                                        ? Number(
-                                                              event.target.value,
-                                                          )
-                                                        : '',
-                                                )
-                                            }
-                                        >
-                                            <option value="">Select status…</option>
-                                            {options.statuses.map((status) => (
-                                                <option
-                                                    key={status.value}
-                                                    value={status.value}
-                                                >
-                                                    {status.label}
-                                                </option>
-                                            ))}
-                                        </Select>
-                                    </Field>
-                                    <Field
-                                        label="Notes"
-                                        error={statusForm.errors.notes}
-                                    >
-                                        <Textarea
-                                            rows={2}
-                                            value={statusForm.data.notes}
-                                            onChange={(event) =>
-                                                statusForm.setData(
-                                                    'notes',
-                                                    event.target.value,
-                                                )
-                                            }
-                                            placeholder="Optional status note"
-                                        />
-                                    </Field>
+                    {workOrder.status?.code === 'OPEN' &&
+                        can('work_orders.update') && (
+                            <Card>
+                                <CardHeader
+                                    title="Workflow"
+                                    description="Open → In progress"
+                                />
+                                <CardBody>
+                                    <p className="mb-3 text-xs text-slate-500">
+                                        Start this work order when the technician
+                                        begins work. Actual start time is recorded
+                                        automatically.
+                                    </p>
                                     <Button
-                                        type="submit"
+                                        type="button"
                                         className="w-full"
                                         size="sm"
+                                        onClick={startWork}
                                         disabled={
-                                            statusForm.processing ||
-                                            !statusForm.data.status_id
+                                            startForm.processing ||
+                                            !startForm.data.status_id
                                         }
                                     >
-                                        Update status
+                                        Start work
                                     </Button>
-                                </form>
-                            </CardBody>
-                        </Card>
-                    )}
+                                </CardBody>
+                            </Card>
+                        )}
+
+                    {workOrder.status?.code === 'IN_PROGRESS' &&
+                        can('work_orders.update') && (
+                            <Card>
+                                <CardHeader
+                                    title="Submit for closure"
+                                    description="In progress → Submitted"
+                                />
+                                <CardBody>
+                                    <form
+                                        onSubmit={submitForClosure}
+                                        className="space-y-3"
+                                    >
+                                        <Field
+                                            label="Actual completion"
+                                            error={submitForm.errors.actual_end}
+                                            required
+                                        >
+                                            <Input
+                                                type="datetime-local"
+                                                value={
+                                                    submitForm.data.actual_end
+                                                }
+                                                onChange={(event) =>
+                                                    submitForm.setData(
+                                                        'actual_end',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                            />
+                                        </Field>
+                                        <Field
+                                            label="Actual hours"
+                                            error={
+                                                submitForm.errors.actual_hours
+                                            }
+                                            required
+                                        >
+                                            <Input
+                                                type="number"
+                                                step="0.01"
+                                                min="0.01"
+                                                value={
+                                                    submitForm.data
+                                                        .actual_hours
+                                                }
+                                                onChange={(event) =>
+                                                    submitForm.setData(
+                                                        'actual_hours',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                            />
+                                        </Field>
+                                        <Field
+                                            label="Actual meter reading"
+                                            error={
+                                                submitForm.errors.actual_meter
+                                            }
+                                            hint="Required for running-hour or dual-trigger plans; optional otherwise."
+                                        >
+                                            <Input
+                                                type="number"
+                                                step="0.01"
+                                                min="0"
+                                                value={
+                                                    submitForm.data
+                                                        .actual_meter
+                                                }
+                                                onChange={(event) =>
+                                                    submitForm.setData(
+                                                        'actual_meter',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                            />
+                                        </Field>
+                                        <Field
+                                            label="Completion notes"
+                                            error={
+                                                submitForm.errors
+                                                    .completion_notes
+                                            }
+                                            required
+                                        >
+                                            <Textarea
+                                                rows={3}
+                                                value={
+                                                    submitForm.data
+                                                        .completion_notes
+                                                }
+                                                onChange={(event) =>
+                                                    submitForm.setData(
+                                                        'completion_notes',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                placeholder="Work performed, findings and evidence reference"
+                                            />
+                                        </Field>
+                                        <Button
+                                            type="submit"
+                                            className="w-full"
+                                            size="sm"
+                                            disabled={
+                                                submitForm.processing ||
+                                                !submitForm.data.status_id
+                                            }
+                                        >
+                                            Submit for closure
+                                        </Button>
+                                    </form>
+                                </CardBody>
+                            </Card>
+                        )}
+
+                    {workOrder.status?.code === 'SUBMITTED' &&
+                        can('work_orders.close') && (
+                            <Card>
+                                <CardHeader
+                                    title="Chief Engineer decision"
+                                    description="Submitted → Closed or return to In progress"
+                                />
+                                <CardBody className="space-y-5">
+                                    <form
+                                        onSubmit={closeWorkOrder}
+                                        className="space-y-3"
+                                    >
+                                        <Field
+                                            label="Closure note"
+                                            error={closeForm.errors.notes}
+                                        >
+                                            <Textarea
+                                                rows={2}
+                                                value={closeForm.data.notes}
+                                                onChange={(event) =>
+                                                    closeForm.setData(
+                                                        'notes',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                placeholder="Optional closure note"
+                                            />
+                                        </Field>
+                                        <Button
+                                            type="submit"
+                                            className="w-full"
+                                            size="sm"
+                                            disabled={
+                                                closeForm.processing ||
+                                                !closeForm.data.status_id
+                                            }
+                                        >
+                                            <ShieldCheck className="h-3.5 w-3.5" />
+                                            Close work order
+                                        </Button>
+                                    </form>
+
+                                    <div className="border-t border-slate-100 pt-4">
+                                        <form
+                                            onSubmit={returnToProgress}
+                                            className="space-y-3"
+                                        >
+                                            <Field
+                                                label="Return reason"
+                                                error={
+                                                    returnForm.errors
+                                                        .return_reason
+                                                }
+                                                required
+                                            >
+                                                <Textarea
+                                                    rows={2}
+                                                    value={
+                                                        returnForm.data
+                                                            .return_reason
+                                                    }
+                                                    onChange={(event) =>
+                                                        returnForm.setData(
+                                                            'return_reason',
+                                                            event.target.value,
+                                                        )
+                                                    }
+                                                    placeholder="Explain what must be corrected before resubmission"
+                                                />
+                                            </Field>
+                                            <Button
+                                                type="submit"
+                                                className="w-full"
+                                                size="sm"
+                                                variant="outline"
+                                                disabled={
+                                                    returnForm.processing ||
+                                                    !returnForm.data.status_id
+                                                }
+                                            >
+                                                Return to In progress
+                                            </Button>
+                                        </form>
+                                    </div>
+                                </CardBody>
+                            </Card>
+                        )}
+
+                    {workOrder.status?.code === 'SUBMITTED' &&
+                        !can('work_orders.close') && (
+                            <Card>
+                                <CardHeader title="Workflow" />
+                                <CardBody>
+                                    <p className="text-xs text-slate-500">
+                                        Submitted and awaiting Chief Engineer
+                                        closure.
+                                    </p>
+                                </CardBody>
+                            </Card>
+                        )}
 
                     <Card>
                         <CardHeader title="Cost breakdown" />

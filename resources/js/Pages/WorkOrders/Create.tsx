@@ -11,7 +11,7 @@ export default function CreateWorkOrder({
     plans,
 }: {
     options: {
-        statuses: LookupOption[];
+        statuses?: LookupOption[];
         priorities: LookupOption[];
         types: LookupOption[];
     };

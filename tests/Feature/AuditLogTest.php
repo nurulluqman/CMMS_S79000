@@ -27,7 +27,7 @@ class AuditLogTest extends TestCase
     {
         $this->post('/login', [
             'email' => 'admin@aab.test',
-            'password' => 'Admin@12345',
+            'password' => $this->demoPassword('chief'),
         ]);
 
         $this->assertDatabaseHas('activity_log', [
@@ -53,17 +53,17 @@ class AuditLogTest extends TestCase
         $this->assertSame($admin->id, $activity->causer_id);
     }
 
-    public function test_audit_page_is_available_to_admin_and_auditor_only(): void
+    public function test_audit_page_is_available_to_chief_engineer_only(): void
     {
         $admin = $this->admin();
-        $auditor = User::where('email', 'auditor@aab.test')->firstOrFail();
+        $viewer = User::where('email', 'viewer@aab.test')->firstOrFail();
         $technician = User::where('email', 'user@aab.test')->firstOrFail();
 
         $this->actingAs($admin)->get('/settings/audit')
             ->assertOk()
             ->assertInertia(fn ($page) => $page->component('Settings/Audit/Index'));
 
-        $this->actingAs($auditor)->get('/settings/audit')->assertOk();
+        $this->actingAs($viewer)->get('/settings/audit')->assertForbidden();
         $this->actingAs($technician)->get('/settings/audit')->assertForbidden();
     }
 }

@@ -88,8 +88,8 @@ export default function EditRole({
             {role.is_super_admin && (
                 <div className="mb-5 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
                     <Lock className="h-4 w-4 shrink-0" />
-                    Super Admin always has every permission. This role cannot be
-                    restricted.
+                    Chief Engineer always has every permission. This role cannot
+                    be restricted.
                 </div>
             )}
 

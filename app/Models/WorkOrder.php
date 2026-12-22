@@ -16,9 +16,10 @@ class WorkOrder extends Model
 
     protected $fillable = [
         'number', 'type_id', 'status_id', 'priority_id', 'asset_id', 'maintenance_plan_id',
-        'request_id', 'title', 'description', 'requested_by', 'assigned_to', 'supervisor_id',
-        'scheduled_start', 'scheduled_end', 'actual_start', 'actual_end', 'downtime_minutes',
-        'labor_cost', 'parts_cost', 'total_cost', 'approval_status', 'approved_by',
+        'active_plan_key', 'request_id', 'title', 'description', 'requested_by', 'assigned_to', 'supervisor_id',
+        'scheduled_start', 'scheduled_end', 'actual_start', 'actual_end', 'submitted_at',
+        'return_reason', 'actual_hours', 'actual_meter', 'completion_notes',
+        'downtime_minutes', 'labor_cost', 'parts_cost', 'total_cost', 'approval_status', 'approved_by',
         'approved_at', 'closed_by', 'closed_at', 'created_by', 'updated_by',
     ];
 
@@ -29,12 +30,16 @@ class WorkOrder extends Model
             'scheduled_end' => 'datetime',
             'actual_start' => 'datetime',
             'actual_end' => 'datetime',
+            'submitted_at' => 'datetime',
             'approved_at' => 'datetime',
             'closed_at' => 'datetime',
+            'actual_hours' => 'decimal:2',
+            'actual_meter' => 'decimal:2',
             'labor_cost' => 'decimal:2',
             'parts_cost' => 'decimal:2',
             'total_cost' => 'decimal:2',
             'downtime_minutes' => 'integer',
+            'active_plan_key' => 'integer',
         ];
     }
 
@@ -130,12 +135,12 @@ class WorkOrder extends Model
 
     public function statusCode(): string
     {
-        return $this->status?->code ?? 'DRAFT';
+        return $this->status?->code ?? 'OPEN';
     }
 
     public function isOpen(): bool
     {
-        return ! in_array($this->statusCode(), ['COMPLETED', 'CLOSED', 'CANCELLED'], true);
+        return in_array($this->statusCode(), ['OPEN', 'IN_PROGRESS', 'SUBMITTED'], true);
     }
 
     public function isOverdue(): bool
@@ -147,7 +152,7 @@ class WorkOrder extends Model
 
     public function recalculateCosts(): void
     {
-        $labor = (float) $this->labor()->sum(DB::raw('hours * hourly_rate'));
+        $labor = (float) $this->labor()->sum(\Illuminate\Support\Facades\DB::raw('hours * hourly_rate'));
         $parts = (float) $this->parts()->sum('total_cost');
 
         $this->forceFill([
@@ -159,7 +164,7 @@ class WorkOrder extends Model
 
     public function scopeOpen($query)
     {
-        return $query->whereHas('status', fn ($q) => $q->whereNotIn('code', ['completed', 'closed', 'cancelled']));
+        return $query->whereHas('status', fn ($q) => $q->whereIn('code', ['OPEN', 'IN_PROGRESS', 'SUBMITTED']));
     }
 
     public function scopeOverdue($query)

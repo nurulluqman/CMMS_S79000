@@ -11,14 +11,14 @@ use App\Models\MaintenanceRequest;
 use App\Models\Setting;
 use App\Models\StockMovement;
 use App\Models\User;
+use App\Models\Vessel;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderLabor;
-use App\Models\WorkOrderPart;
 use App\Models\WorkOrderStatusHistory;
 use App\Models\WorkOrderTask;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
+use RuntimeException;
 
 class DatabaseSeeder extends Seeder
 {
@@ -38,19 +38,17 @@ class DatabaseSeeder extends Seeder
                 );
             };
 
-            // Organisation
-            $yard = $lookup('yard', 'AAB', 'AAB Shipyard', ['description' => 'AAB Shipyard main yard']);
+            // Organisation (fictional AAB Shipyard teaching scenario)
+            $yard = $lookup('yard', 'AAB', 'AAB Shipyard', ['description' => 'Fictional shipyard used for CMMS teaching']);
             $maint = $lookup('department', 'MAINT', 'Maintenance', ['parent_id' => $yard->id]);
             $prod = $lookup('department', 'PROD', 'Production', ['parent_id' => $yard->id]);
             $fab = $lookup('department', 'FAB', 'Fabrication', ['parent_id' => $yard->id]);
             $elec = $lookup('department', 'ELEC', 'Electrical', ['parent_id' => $yard->id]);
-            $storeDept = $lookup('department', 'STORE', 'Store', ['parent_id' => $yard->id]);
 
             $mainYard = $lookup('location', 'MAIN', 'Main Yard', ['parent_id' => $yard->id]);
             $dock1 = $lookup('location', 'DOCK1', 'Dry Dock 1', ['parent_id' => $yard->id]);
             $workshopA = $lookup('location', 'WSHA', 'Workshop A', ['parent_id' => $yard->id]);
             $warehouseLoc = $lookup('location', 'WH', 'Warehouse', ['parent_id' => $yard->id]);
-            $berth = $lookup('location', 'BERTH', 'Berth Area', ['parent_id' => $yard->id]);
 
             $mainStore = $lookup('warehouse', 'MAIN', 'Main Store', ['parent_id' => $yard->id]);
             $spareStore = $lookup('warehouse', 'SPARE', 'Spare Parts Store', ['parent_id' => $yard->id]);
@@ -100,17 +98,13 @@ class DatabaseSeeder extends Seeder
                 $lookup('work_order_type', $code, $name);
             }
 
-            $statuses = [
-                'DRAFT' => ['Draft', 1],
-                'PENDING_APPROVAL' => ['Pending Approval', 2],
-                'APPROVED' => ['Approved', 3],
-                'IN_PROGRESS' => ['In Progress', 4],
-                'ON_HOLD' => ['On Hold', 5],
-                'COMPLETED' => ['Completed', 6],
-                'CLOSED' => ['Closed', 7],
-                'CANCELLED' => ['Cancelled', 8],
-            ];
-            foreach ($statuses as $code => [$name, $order]) {
+            // Exact C3 lifecycle: Open -> In progress -> Submitted -> Closed.
+            foreach ([
+                'OPEN' => ['Open', 1],
+                'IN_PROGRESS' => ['In progress', 2],
+                'SUBMITTED' => ['Submitted', 3],
+                'CLOSED' => ['Closed', 4],
+            ] as $code => [$name, $order]) {
                 $lookup('work_order_status', $code, $name, ['sort_order' => $order]);
             }
 
@@ -145,16 +139,42 @@ class DatabaseSeeder extends Seeder
 
             $id = fn (string $type, string $code) => Lookup::where('type', $type)->where('code', $code)->value('id');
 
-            // Users
+            $vessel = Vessel::updateOrCreate(
+                ['code' => 'AAB-TV-01'],
+                [
+                    'name' => 'MV AAB Cendekia',
+                    'description' => 'Fictional training vessel owned by AAB Shipyard; all demonstration data is synthetic.',
+                ]
+            );
+
+            // Three users and three roles only: Chief Engineer, Technician, Viewer.
+            // Passwords come from untracked DEMO_*_PASSWORD environment values
+            // (see config/demo.php); no demo password is stored in the repository.
+            $demoPasswords = config('demo.passwords', []);
+            foreach (['chief', 'technician', 'viewer'] as $roleKey) {
+                if (! is_string($demoPasswords[$roleKey] ?? null) || trim($demoPasswords[$roleKey]) === '') {
+                    throw new RuntimeException(
+                        'Set DEMO_CHIEF_PASSWORD, DEMO_TECHNICIAN_PASSWORD and DEMO_VIEWER_PASSWORD before seeding.'
+                    );
+                }
+            }
+
             $users = [
-                ['name' => 'AAB Administrator', 'email' => 'admin@aab.test', 'password' => 'Admin@12345', 'role' => 'Super Admin', 'employee_no' => 'AAB-0001', 'department_id' => $maint->id],
-                ['name' => 'AAB User', 'email' => 'user@aab.test', 'password' => 'User@12345', 'role' => 'Technician', 'employee_no' => 'AAB-0002', 'department_id' => $maint->id],
-                ['name' => 'Yard Manager', 'email' => 'manager@aab.test', 'password' => 'Password@123', 'role' => 'Yard Manager', 'employee_no' => 'AAB-0003', 'department_id' => $prod->id],
-                ['name' => 'Maintenance Planner', 'email' => 'planner@aab.test', 'password' => 'Password@123', 'role' => 'Maintenance Manager', 'employee_no' => 'AAB-0004', 'department_id' => $maint->id],
-                ['name' => 'Maintenance Supervisor', 'email' => 'supervisor@aab.test', 'password' => 'Password@123', 'role' => 'Supervisor', 'employee_no' => 'AAB-0005', 'department_id' => $maint->id],
-                ['name' => 'Storekeeper', 'email' => 'storekeeper@aab.test', 'password' => 'Password@123', 'role' => 'Storekeeper', 'employee_no' => 'AAB-0006', 'department_id' => $storeDept->id],
-                ['name' => 'Procurement Officer', 'email' => 'procurement@aab.test', 'password' => 'Password@123', 'role' => 'Procurement Officer', 'employee_no' => 'AAB-0007', 'department_id' => $storeDept->id],
-                ['name' => 'Auditor', 'email' => 'auditor@aab.test', 'password' => 'Password@123', 'role' => 'Auditor', 'employee_no' => 'AAB-0008', 'department_id' => $maint->id],
+                [
+                    'name' => 'AAB Chief Engineer', 'email' => 'admin@aab.test',
+                    'password' => $demoPasswords['chief'], 'role' => 'Chief Engineer',
+                    'employee_no' => 'AAB-0001', 'department_id' => $maint->id,
+                ],
+                [
+                    'name' => 'AAB Technician', 'email' => 'user@aab.test',
+                    'password' => $demoPasswords['technician'], 'role' => 'Technician',
+                    'employee_no' => 'AAB-0002', 'department_id' => $maint->id,
+                ],
+                [
+                    'name' => 'AAB Viewer', 'email' => 'viewer@aab.test',
+                    'password' => $demoPasswords['viewer'], 'role' => 'Viewer',
+                    'employee_no' => 'AAB-0003', 'department_id' => $maint->id,
+                ],
             ];
 
             $userModels = [];
@@ -175,40 +195,31 @@ class DatabaseSeeder extends Seeder
                 $userModels[$data['email']] = $user;
             }
 
+            $chief = $userModels['admin@aab.test'];
             $tech = $userModels['user@aab.test'];
-            $supervisor = $userModels['supervisor@aab.test'];
-            $planner = $userModels['planner@aab.test'];
+            $viewer = $userModels['viewer@aab.test'];
 
-            // Assets
+            // Exactly 10 assets belonging to the fictional vessel.
             $assets = [
-                ['AST-001', 'Crane 01', 'CRANE', 'OPERATIONAL', 'CRITICAL', 'MAIN', 'HOURS', 'Liebherr', 'LTM 1100', 12450],
-                ['AST-002', 'Crane 02', 'CRANE', 'OPERATIONAL', 'HIGH', 'MAIN', 'HOURS', 'Kobelco', 'RK250', 9870],
-                ['AST-003', 'Forklift 01', 'FORKLIFT', 'OPERATIONAL', 'HIGH', 'WSHA', 'HOURS', 'Toyota', '8FD30', 5420],
-                ['AST-004', 'Forklift 02', 'FORKLIFT', 'UNDER_MAINT', 'MEDIUM', 'WSHA', 'HOURS', 'Toyota', '8FD25', 6210],
-                ['AST-005', 'Welding Machine 01', 'WELDER', 'OPERATIONAL', 'MEDIUM', 'WSHA', 'HOURS', 'Lincoln', 'Powertec 500', 2210],
-                ['AST-006', 'Welding Machine 02', 'WELDER', 'OPERATIONAL', 'MEDIUM', 'WSHA', 'HOURS', 'Lincoln', 'Powertec 500', 1980],
-                ['AST-007', 'Welding Machine 03', 'WELDER', 'OPERATIONAL', 'MEDIUM', 'WSHA', 'HOURS', 'Miller', 'Dimension 452', 1760],
-                ['AST-008', 'Welding Machine 04', 'WELDER', 'OUT_OF_SERVICE', 'LOW', 'WSHA', 'HOURS', 'Miller', 'Dimension 452', 3050],
-                ['AST-009', 'CNC Plasma Cutter', 'CNC', 'OPERATIONAL', 'CRITICAL', 'FAB', 'HOURS', 'Hypertherm', 'XPR300', 4320],
-                ['AST-010', 'Air Compressor 01', 'COMPRESSOR', 'OPERATIONAL', 'HIGH', 'MAIN', 'HOURS', 'Atlas Copco', 'GA75', 18750],
-                ['AST-011', 'Air Compressor 02', 'COMPRESSOR', 'OPERATIONAL', 'MEDIUM', 'MAIN', 'HOURS', 'Atlas Copco', 'GA55', 15420],
-                ['AST-012', 'Dock Pump 01', 'PUMP', 'OPERATIONAL', 'CRITICAL', 'DOCK1', 'HOURS', 'Grundfos', 'NK125', 8760],
-                ['AST-013', 'Dock Pump 02', 'PUMP', 'OPERATIONAL', 'HIGH', 'DOCK1', 'HOURS', 'Grundfos', 'NK100', 7640],
-                ['AST-014', 'Generator 01', 'GENERATOR', 'OPERATIONAL', 'HIGH', 'MAIN', 'HOURS', 'Caterpillar', 'C15', 11200],
-                ['AST-015', 'Lathe Machine 01', 'MACHINE', 'OPERATIONAL', 'MEDIUM', 'WSHA', 'HOURS', 'Colchester', 'Triumph 2000', 9800],
-                ['AST-016', 'Drill Press 01', 'MACHINE', 'OPERATIONAL', 'LOW', 'WSHA', 'HOURS', 'Bosch', 'GBM 50', 3400],
-                ['AST-017', 'Vehicle 01', 'VEHICLE', 'OPERATIONAL', 'MEDIUM', 'MAIN', 'KM', 'Toyota', 'Hilux', 86500],
-                ['AST-018', 'Vehicle 02', 'VEHICLE', 'OPERATIONAL', 'MEDIUM', 'MAIN', 'KM', 'Isuzu', 'D-Max', 74200],
-                ['AST-019', 'Blasting Machine 01', 'BLASTER', 'OPERATIONAL', 'HIGH', 'DOCK1', 'HOURS', 'Clemco', '2452', 4120],
-                ['AST-020', 'Berth Crane 01', 'CRANE', 'OPERATIONAL', 'HIGH', 'BERTH', 'HOURS', 'Sumitomo', 'SC500', 6320],
+                ['AST-001', 'Main Crane 01', 'CRANE', 'OPERATIONAL', 'CRITICAL', 'MAIN', 'HOURS', 'Liebherr', 'LTM 1100', 12450, 'SN-AAB-001'],
+                ['AST-002', 'Auxiliary Crane 02', 'CRANE', 'OPERATIONAL', 'HIGH', 'MAIN', 'HOURS', 'Kobelco', 'RK250', 9870, 'SN-AAB-002'],
+                ['AST-003', 'Forklift 01', 'FORKLIFT', 'OPERATIONAL', 'HIGH', 'WSHA', 'HOURS', 'Toyota', '8FD30', 5420, 'SN-AAB-003'],
+                ['AST-004', 'Welding Machine 01', 'WELDER', 'OPERATIONAL', 'MEDIUM', 'WSHA', 'HOURS', 'Lincoln', 'Powertec 500', 2210, 'SN-AAB-004'],
+                ['AST-005', 'Air Compressor 01', 'COMPRESSOR', 'OPERATIONAL', 'HIGH', 'MAIN', 'HOURS', 'Atlas Copco', 'GA75', 18750, 'SN-AAB-005'],
+                ['AST-006', 'Dock Pump 01', 'PUMP', 'OPERATIONAL', 'CRITICAL', 'DOCK1', 'HOURS', 'Grundfos', 'NK125', 8760, 'SN-AAB-006'],
+                ['AST-007', 'Generator 01', 'GENERATOR', 'OPERATIONAL', 'HIGH', 'MAIN', 'HOURS', 'Caterpillar', 'C15', 11200, 'SN-AAB-007'],
+                ['AST-008', 'CNC Plasma Cutter', 'CNC', 'OPERATIONAL', 'CRITICAL', 'FAB', 'HOURS', 'Hypertherm', 'XPR300', 4320, 'SN-AAB-008'],
+                ['AST-009', 'Dock Pump 02', 'PUMP', 'OPERATIONAL', 'HIGH', 'DOCK1', 'HOURS', 'Grundfos', 'NK100', 7640, 'SN-AAB-009'],
+                ['AST-010', 'Vehicle 01', 'VEHICLE', 'OPERATIONAL', 'MEDIUM', 'MAIN', 'KM', 'Toyota', 'Hilux', 86500, 'SN-AAB-010'],
             ];
 
             $assetModels = [];
-            foreach ($assets as [$code, $name, $category, $status, $criticality, $location, $meterType, $manufacturer, $model, $meter]) {
+            foreach ($assets as [$code, $name, $category, $status, $criticality, $location, $meterType, $manufacturer, $model, $meter, $serial]) {
                 $asset = Asset::updateOrCreate(
                     ['code' => $code],
                     [
                         'yard_id' => $yard->id,
+                        'vessel_id' => $vessel->id,
                         'department_id' => $maint->id,
                         'location_id' => $id('location', $location),
                         'category_id' => $id('asset_category', $category),
@@ -218,33 +229,29 @@ class DatabaseSeeder extends Seeder
                         'name' => $name,
                         'manufacturer' => $manufacturer,
                         'model' => $model,
-                        'serial_no' => 'SN-'.strtoupper(Str::random(8)),
-                        'purchase_date' => now()->subYears(rand(2, 8))->toDateString(),
-                        'warranty_expiry' => now()->addMonths(rand(1, 24))->toDateString(),
+                        'serial_no' => $serial,
+                        'purchase_date' => now()->subYears(4)->toDateString(),
+                        'warranty_expiry' => now()->addYear()->toDateString(),
                         'current_meter' => $meter,
                         'is_active' => true,
                     ]
                 );
                 $assetModels[$code] = $asset;
 
-                AssetMeter::firstOrCreate(
+                AssetMeter::updateOrCreate(
                     ['asset_id' => $asset->id, 'reading_date' => now()->toDateString()],
-                    ['reading' => $meter, 'recorded_by' => $tech->id, 'notes' => 'Initial meter reading']
+                    ['reading' => $meter, 'recorded_by' => $tech->id, 'notes' => 'Synthetic initial meter reading']
                 );
             }
 
-            // Inventory
+            // Exactly 6 spare/consumable items. SP-005 is deliberately below reorder level.
             $inventory = [
                 ['SP-001', 'Welding Electrode E7018', 'CONSUMABLE', 'BOX', 120, 50, 18.50, 'A1-01'],
                 ['SP-002', 'Cutting Disc 4 inch', 'CONSUMABLE', 'PCS', 30, 20, 6.00, 'A1-02'],
                 ['SP-003', 'Hydraulic Oil ISO 68', 'LUBRICANT', 'LTR', 80, 40, 12.00, 'B2-01'],
                 ['SP-004', 'Bearing 6205', 'SPARE', 'PCS', 12, 10, 25.00, 'C1-01'],
-                ['SP-005', 'Air Filter GA75', 'SPARE', 'PCS', 5, 8, 45.00, 'C1-02'],
+                ['SP-005', 'Air Filter GA75', 'SPARE', 'PCS', 2, 8, 45.00, 'C1-02'],
                 ['SP-006', 'V-Belt B52', 'SPARE', 'PCS', 15, 10, 32.00, 'C2-01'],
-                ['SP-007', 'Safety Gloves', 'CONSUMABLE', 'SET', 60, 30, 8.50, 'D1-01'],
-                ['SP-008', 'Marine Paint Grey', 'CONSUMABLE', 'LTR', 20, 15, 95.00, 'D2-01'],
-                ['SP-009', 'Steel Plate 10mm', 'SPARE', 'PCS', 8, 5, 420.00, 'E1-01'],
-                ['SP-010', 'Fuse 32A', 'SPARE', 'PCS', 40, 20, 4.50, 'E2-01'],
             ];
 
             $inventoryModels = [];
@@ -256,7 +263,7 @@ class DatabaseSeeder extends Seeder
                         'category_id' => $id('inventory_category', $category),
                         'uom_id' => $id('uom', $uom),
                         'name' => $name,
-                        'description' => $name.' stock item',
+                        'description' => $name.' — synthetic teaching spare.',
                         'min_stock' => 0,
                         'max_stock' => $stock * 3,
                         'reorder_level' => $reorder,
@@ -278,140 +285,254 @@ class DatabaseSeeder extends Seeder
                         'warehouse_id' => $mainStore->id,
                         'quantity' => $stock,
                         'unit_cost' => $cost,
-                        'moved_by' => $userModels['storekeeper@aab.test']->id,
+                        'moved_by' => $chief->id,
                         'moved_at' => now()->subDays(30),
                     ]
                 );
             }
 
-            // Maintenance plans
+            // Exactly 8 plans: 3 calendar, 3 running-hour, 2 dual-trigger.
             $plans = [
-                ['PM-CRANE-01', 'Crane 01 monthly inspection', 'AST-001', 'calendar', 1, 'months', now()->subDays(2), 'HIGH'],
-                ['PM-COMP-01', 'Air Compressor 01 quarterly service', 'AST-010', 'calendar', 3, 'months', now()->addDays(10), 'MEDIUM'],
-                ['PM-FORK-01', 'Forklift 01 monthly inspection', 'AST-003', 'calendar', 1, 'months', now()->addDays(5), 'HIGH'],
-                ['PM-WELD-01', 'Welding Machine 01 monthly check', 'AST-005', 'calendar', 1, 'months', now()->subDays(5), 'MEDIUM'],
-                ['PM-DOCK-01', 'Dock Pump 01 quarterly service', 'AST-012', 'calendar', 3, 'months', now()->addDays(20), 'CRITICAL'],
+                [
+                    'code' => 'PM-CAL-01', 'name' => 'Main crane monthly inspection',
+                    'asset' => 'AST-001', 'type' => 'calendar', 'interval' => 30, 'unit' => 'days',
+                    'last_done_at' => now()->subDays(35), 'last_meter' => null, 'meter_interval' => null,
+                    'priority' => 'HIGH', 'estimated_hours' => 3,
+                ],
+                [
+                    'code' => 'PM-CAL-02', 'name' => 'Forklift 14-day inspection',
+                    'asset' => 'AST-003', 'type' => 'calendar', 'interval' => 14, 'unit' => 'days',
+                    'last_done_at' => now()->subDays(9), 'last_meter' => null, 'meter_interval' => null,
+                    'priority' => 'MEDIUM', 'estimated_hours' => 2,
+                ],
+                [
+                    'code' => 'PM-CAL-03', 'name' => 'Welding machine monthly check',
+                    'asset' => 'AST-004', 'type' => 'calendar', 'interval' => 30, 'unit' => 'days',
+                    'last_done_at' => now()->subDays(30), 'last_meter' => null, 'meter_interval' => null,
+                    'priority' => 'MEDIUM', 'estimated_hours' => 2,
+                ],
+                [
+                    'code' => 'PM-HR-01', 'name' => 'Air compressor 500-hour service',
+                    'asset' => 'AST-005', 'type' => 'meter', 'interval' => 500, 'unit' => 'hours',
+                    'last_done_at' => now()->subDays(20), 'last_meter' => 18250, 'meter_interval' => null,
+                    'priority' => 'HIGH', 'estimated_hours' => 4,
+                ],
+                [
+                    'code' => 'PM-HR-02', 'name' => 'Dock pump 250-hour service',
+                    'asset' => 'AST-006', 'type' => 'meter', 'interval' => 250, 'unit' => 'hours',
+                    'last_done_at' => now()->subDays(12), 'last_meter' => 8660, 'meter_interval' => null,
+                    'priority' => 'MEDIUM', 'estimated_hours' => 3,
+                ],
+                [
+                    'code' => 'PM-HR-03', 'name' => 'Generator 500-hour service',
+                    'asset' => 'AST-007', 'type' => 'meter', 'interval' => 500, 'unit' => 'hours',
+                    'last_done_at' => now()->subDays(40), 'last_meter' => 10600, 'meter_interval' => null,
+                    'priority' => 'HIGH', 'estimated_hours' => 4,
+                ],
+                [
+                    'code' => 'PM-DUAL-01', 'name' => 'Auxiliary crane dual calendar/running-hour service',
+                    'asset' => 'AST-002', 'type' => 'dual', 'interval' => 60, 'unit' => 'days',
+                    'last_done_at' => now()->subDays(10), 'last_meter' => 9770, 'meter_interval' => 100,
+                    'priority' => 'HIGH', 'estimated_hours' => 3,
+                ],
+                [
+                    'code' => 'PM-DUAL-02', 'name' => 'CNC plasma dual inspection',
+                    'asset' => 'AST-008', 'type' => 'dual', 'interval' => 30, 'unit' => 'days',
+                    'last_done_at' => now()->subDays(40), 'last_meter' => 4270, 'meter_interval' => 200,
+                    'priority' => 'MEDIUM', 'estimated_hours' => 3,
+                ],
             ];
 
             $planModels = [];
-            foreach ($plans as [$code, $name, $assetCode, $type, $interval, $unit, $due, $priority]) {
-                $plan = MaintenancePlan::updateOrCreate(
-                    ['code' => $code],
+            foreach ($plans as $plan) {
+                $model = MaintenancePlan::updateOrCreate(
+                    ['code' => $plan['code']],
                     [
-                        'asset_id' => $assetModels[$assetCode]->id,
-                        'name' => $name,
-                        'frequency_type' => $type,
-                        'interval_value' => $interval,
-                        'interval_unit' => $unit,
-                        'last_done_at' => now()->subMonths(1),
-                        'next_due_at' => $due,
-                        'priority_id' => $id('priority', $priority),
-                        'estimated_hours' => 2,
-                        'instructions' => 'Follow the manufacturer checklist and record all readings.',
+                        'asset_id' => $assetModels[$plan['asset']]->id,
+                        'name' => $plan['name'],
+                        'frequency_type' => $plan['type'],
+                        'interval_value' => $plan['interval'],
+                        'interval_unit' => $plan['unit'],
+                        'last_done_at' => $plan['last_done_at'],
+                        'last_meter' => $plan['last_meter'],
+                        'meter_interval_hours' => $plan['meter_interval'],
+                        'priority_id' => $id('priority', $plan['priority']),
+                        'estimated_hours' => $plan['estimated_hours'],
+                        'instructions' => 'Synthetic teaching scenario: follow the manufacturer checklist, isolate the asset and record all readings.',
+                        'source_label' => 'Synthetic teaching scenario',
                         'is_active' => true,
-                        'created_by' => $planner->id,
+                        'created_by' => $chief->id,
+                        'updated_by' => $chief->id,
                     ]
                 );
-                $planModels[$code] = $plan;
+                $planModels[$plan['code']] = $model;
             }
 
-            // Work orders
+            // Exactly 6 work orders covering every lifecycle state and a closed baseline.
             $workOrders = [
-                ['WO-DEMO-001', 'Crane 01 hydraulic leak', 'AST-001', 'CORRECTIVE', 'IN_PROGRESS', 'HIGH', $tech->id, now()->subDay(), now()->addDay(), now()->subHours(4), null],
-                ['WO-DEMO-002', 'Crane 02 monthly inspection', 'AST-002', 'PREVENTIVE', 'COMPLETED', 'MEDIUM', $tech->id, now()->subDays(10), now()->subDays(8), now()->subDays(10), now()->subDays(8)],
-                ['WO-DEMO-003', 'Forklift 01 brake replacement', 'AST-003', 'CORRECTIVE', 'PENDING_APPROVAL', 'HIGH', $tech->id, now()->addDays(1), now()->addDays(3), null, null],
-                ['WO-DEMO-004', 'Welding Machine 01 overheating', 'AST-005', 'CORRECTIVE', 'APPROVED', 'MEDIUM', $supervisor->id, now()->addDays(2), now()->addDays(4), null, null],
-                ['WO-DEMO-005', 'CNC Plasma calibration', 'AST-009', 'PREVENTIVE', 'DRAFT', 'MEDIUM', $tech->id, now()->addDays(7), now()->addDays(8), null, null],
-                ['WO-DEMO-006', 'Air Compressor 01 filter change', 'AST-010', 'PREVENTIVE', 'CLOSED', 'LOW', $planner->id, now()->subDays(30), now()->subDays(29), now()->subDays(30), now()->subDays(29)],
-                ['WO-DEMO-007', 'Dock Pump 01 seal replacement', 'AST-012', 'EMERGENCY', 'IN_PROGRESS', 'URGENT', $tech->id, now()->subHours(8), now()->addHours(16), now()->subHours(6), null],
-                ['WO-DEMO-008', 'Generator 01 annual service', 'AST-014', 'PREVENTIVE', 'APPROVED', 'MEDIUM', $supervisor->id, now()->addDays(5), now()->addDays(7), null, null],
-                ['WO-DEMO-009', 'Vehicle 01 tyre replacement', 'AST-017', 'CORRECTIVE', 'COMPLETED', 'LOW', $tech->id, now()->subDays(20), now()->subDays(20), now()->subDays(20), now()->subDays(20)],
-                ['WO-DEMO-010', 'Blasting Machine nozzle replacement', 'AST-019', 'CORRECTIVE', 'ON_HOLD', 'HIGH', $planner->id, now()->addDays(3), now()->addDays(6), null, null],
+                [
+                    'number' => 'WO-DEMO-001', 'title' => 'Forklift 14-day preventive inspection',
+                    'asset' => 'AST-003', 'plan' => 'PM-CAL-02', 'type' => 'PREVENTIVE',
+                    'status' => 'OPEN', 'priority' => 'HIGH', 'assigned' => $tech,
+                    'scheduled_start' => now(), 'scheduled_end' => now()->addDay(),
+                    'actual_start' => null, 'actual_end' => null, 'submitted_at' => null,
+                    'actual_hours' => null, 'actual_meter' => null, 'completion_notes' => null,
+                    'closed' => null, 'approved' => null,
+                ],
+                [
+                    'number' => 'WO-DEMO-002', 'title' => 'Dock pump 250-hour preventive service',
+                    'asset' => 'AST-006', 'plan' => 'PM-HR-02', 'type' => 'PREVENTIVE',
+                    'status' => 'IN_PROGRESS', 'priority' => 'MEDIUM', 'assigned' => $tech,
+                    'scheduled_start' => now()->subDay(), 'scheduled_end' => now()->addDay(),
+                    'actual_start' => now()->subHours(3), 'actual_end' => null, 'submitted_at' => null,
+                    'actual_hours' => null, 'actual_meter' => null, 'completion_notes' => null,
+                    'closed' => null, 'approved' => null,
+                ],
+                [
+                    'number' => 'WO-DEMO-003', 'title' => 'Auxiliary crane dual-trigger service',
+                    'asset' => 'AST-002', 'plan' => 'PM-DUAL-01', 'type' => 'PREVENTIVE',
+                    'status' => 'SUBMITTED', 'priority' => 'HIGH', 'assigned' => $tech,
+                    'scheduled_start' => now()->subDay(), 'scheduled_end' => now(),
+                    'actual_start' => now()->subDay(), 'actual_end' => now()->subHours(2), 'submitted_at' => now()->subHour(),
+                    'actual_hours' => 3.50, 'actual_meter' => 9870,
+                    'completion_notes' => 'Dual-trigger inspection completed; hydraulic filter replaced and readings recorded.',
+                    'closed' => null, 'approved' => null,
+                ],
+                [
+                    'number' => 'WO-DEMO-004', 'title' => 'Main crane monthly inspection',
+                    'asset' => 'AST-001', 'plan' => 'PM-CAL-01', 'type' => 'PREVENTIVE',
+                    'status' => 'CLOSED', 'priority' => 'HIGH', 'assigned' => $tech,
+                    'scheduled_start' => now()->subDays(35), 'scheduled_end' => now()->subDays(35)->addHours(4),
+                    'actual_start' => now()->subDays(35), 'actual_end' => now()->subDays(35)->addHours(3),
+                    'submitted_at' => now()->subDays(35)->addHours(4),
+                    'actual_hours' => 3.00, 'actual_meter' => null,
+                    'completion_notes' => 'Monthly inspection completed; no defects found and guard rails checked.',
+                    'closed' => now()->subDays(35)->addHours(5), 'approved' => now()->subDays(35)->addHours(5),
+                ],
+                [
+                    'number' => 'WO-DEMO-005', 'title' => 'Air compressor 500-hour service',
+                    'asset' => 'AST-005', 'plan' => 'PM-HR-01', 'type' => 'PREVENTIVE',
+                    'status' => 'CLOSED', 'priority' => 'HIGH', 'assigned' => $chief,
+                    'scheduled_start' => now()->subDays(20), 'scheduled_end' => now()->subDays(20)->addHours(5),
+                    'actual_start' => now()->subDays(20), 'actual_end' => now()->subDays(20)->addHours(4),
+                    'submitted_at' => now()->subDays(20)->addHours(4)->addMinutes(30),
+                    'actual_hours' => 4.00, 'actual_meter' => 18250,
+                    'completion_notes' => 'Oil and separator checked; running-hour meter recorded at completion.',
+                    'closed' => now()->subDays(20)->addHours(5), 'approved' => now()->subDays(20)->addHours(5),
+                ],
+                [
+                    'number' => 'WO-DEMO-006', 'title' => 'Welding machine monthly check',
+                    'asset' => 'AST-004', 'plan' => 'PM-CAL-03', 'type' => 'PREVENTIVE',
+                    'status' => 'CLOSED', 'priority' => 'MEDIUM', 'assigned' => $tech,
+                    'scheduled_start' => now()->subDays(30), 'scheduled_end' => now()->subDays(30)->addHours(3),
+                    'actual_start' => now()->subDays(30), 'actual_end' => now()->subDays(30)->addHours(2),
+                    'submitted_at' => now()->subDays(30)->addHours(2)->addMinutes(15),
+                    'actual_hours' => 2.00, 'actual_meter' => null,
+                    'completion_notes' => 'Cable, torch and earth clamp inspected and tagged.',
+                    'closed' => now()->subDays(30)->addHours(3), 'approved' => now()->subDays(30)->addHours(3),
+                ],
             ];
 
-            foreach ($workOrders as [$number, $title, $assetCode, $type, $status, $priority, $assignedTo, $scheduledStart, $scheduledEnd, $actualStart, $actualEnd]) {
+            $statusId = fn (string $code) => $id('work_order_status', $code);
+
+            foreach ($workOrders as $data) {
+                $status = $data['status'];
+                $isClosed = $status === 'CLOSED';
+                $isActive = in_array($status, ['OPEN', 'IN_PROGRESS', 'SUBMITTED'], true);
+                $plan = $planModels[$data['plan']];
+
                 $wo = WorkOrder::updateOrCreate(
-                    ['number' => $number],
+                    ['number' => $data['number']],
                     [
-                        'type_id' => $id('work_order_type', $type),
-                        'status_id' => $id('work_order_status', $status),
-                        'priority_id' => $id('priority', $priority),
-                        'asset_id' => $assetModels[$assetCode]->id,
-                        'title' => $title,
-                        'description' => $title.' — execute according to the maintenance procedure and record findings.',
-                        'requested_by' => $supervisor->id,
-                        'assigned_to' => $assignedTo,
-                        'supervisor_id' => $supervisor->id,
-                        'scheduled_start' => $scheduledStart,
-                        'scheduled_end' => $scheduledEnd,
-                        'actual_start' => $actualStart,
-                        'actual_end' => $actualEnd,
-                        'approval_status' => in_array($status, ['DRAFT', 'PENDING_APPROVAL']) ? 'pending' : 'approved',
-                        'approved_by' => in_array($status, ['DRAFT', 'PENDING_APPROVAL']) ? null : $planner->id,
-                        'approved_at' => in_array($status, ['DRAFT', 'PENDING_APPROVAL']) ? null : now()->subDays(2),
-                        'closed_by' => in_array($status, ['CLOSED', 'COMPLETED']) ? $supervisor->id : null,
-                        'closed_at' => in_array($status, ['CLOSED', 'COMPLETED']) ? $actualEnd : null,
-                        'created_by' => $planner->id,
+                        'type_id' => $id('work_order_type', $data['type']),
+                        'status_id' => $statusId($status),
+                        'priority_id' => $id('priority', $data['priority']),
+                        'asset_id' => $assetModels[$data['asset']]->id,
+                        'maintenance_plan_id' => $plan->id,
+                        'active_plan_key' => $isActive ? $plan->id : null,
+                        'title' => $data['title'],
+                        'description' => $data['title'].' — synthetic work order for the AAB Shipyard CMMS teaching scenario.',
+                        'requested_by' => $chief->id,
+                        'assigned_to' => $data['assigned']->id,
+                        'supervisor_id' => $chief->id,
+                        'scheduled_start' => $data['scheduled_start'],
+                        'scheduled_end' => $data['scheduled_end'],
+                        'actual_start' => $data['actual_start'],
+                        'actual_end' => $data['actual_end'],
+                        'submitted_at' => $data['submitted_at'],
+                        'actual_hours' => $data['actual_hours'],
+                        'actual_meter' => $data['actual_meter'],
+                        'completion_notes' => $data['completion_notes'],
+                        'approval_status' => $isClosed ? 'approved' : 'pending',
+                        'approved_by' => $isClosed ? $chief->id : null,
+                        'approved_at' => $isClosed ? $data['approved'] : null,
+                        'closed_by' => $isClosed ? $chief->id : null,
+                        'closed_at' => $isClosed ? $data['closed'] : null,
+                        'created_by' => $chief->id,
+                        'updated_by' => $chief->id,
                     ]
                 );
 
                 if ($wo->tasks()->count() === 0) {
+                    $taskCount = 4;
+                    $completedCount = $isClosed || $status === 'SUBMITTED' ? $taskCount : ($status === 'IN_PROGRESS' ? 2 : 0);
                     foreach (['Inspect and isolate the asset', 'Perform the required maintenance', 'Record readings and findings', 'Clean up and return the asset to service'] as $i => $task) {
+                        $done = $i < $completedCount;
                         WorkOrderTask::create([
                             'work_order_id' => $wo->id,
                             'sequence' => $i + 1,
                             'description' => $task,
-                            'is_completed' => in_array($status, ['COMPLETED', 'CLOSED']) || ($status === 'IN_PROGRESS' && $i < 2),
-                            'completed_by' => in_array($status, ['COMPLETED', 'CLOSED']) || ($status === 'IN_PROGRESS' && $i < 2) ? $tech->id : null,
-                            'completed_at' => in_array($status, ['COMPLETED', 'CLOSED']) || ($status === 'IN_PROGRESS' && $i < 2) ? now() : null,
+                            'is_completed' => $done,
+                            'completed_by' => $done ? $tech->id : null,
+                            'completed_at' => $done ? ($data['actual_end'] ?? now()) : null,
                         ]);
                     }
                 }
 
-                if ($wo->labor()->count() === 0) {
+                if ($wo->labor()->count() === 0 && $data['actual_hours'] !== null) {
                     WorkOrderLabor::create([
                         'work_order_id' => $wo->id,
-                        'user_id' => $tech->id,
+                        'user_id' => $data['assigned']->id,
                         'trade_id' => $id('trade', 'MECH'),
-                        'hours' => 4,
+                        'hours' => $data['actual_hours'],
                         'hourly_rate' => 45,
-                        'work_date' => now()->toDateString(),
-                        'notes' => 'Demo labour entry',
+                        'work_date' => ($data['actual_end'] ?? now())->toDateString(),
+                        'notes' => 'Synthetic labour entry',
                     ]);
+                    $wo->recalculateCosts();
                 }
 
-                if (in_array($number, ['WO-DEMO-001', 'WO-DEMO-006', 'WO-DEMO-009']) && $wo->parts()->count() === 0) {
-                    $item = $inventoryModels[$number === 'WO-DEMO-001' ? 'SP-003' : ($number === 'WO-DEMO-006' ? 'SP-005' : 'SP-006')];
-                    $qty = $number === 'WO-DEMO-001' ? 2 : 1;
-                    WorkOrderPart::create([
-                        'work_order_id' => $wo->id,
-                        'inventory_item_id' => $item->id,
-                        'quantity' => $qty,
-                        'unit_cost' => $item->unit_cost,
-                        'total_cost' => $qty * (float) $item->unit_cost,
-                        'warehouse_id' => $mainStore->id,
-                        'issued_by' => $userModels['storekeeper@aab.test']->id,
-                        'issued_at' => now(),
-                    ]);
+                $history = [
+                    [null, 'OPEN', 'Work order created'],
+                ];
+                if (in_array($status, ['IN_PROGRESS', 'SUBMITTED', 'CLOSED'], true)) {
+                    $history[] = ['OPEN', 'IN_PROGRESS', 'Work started'];
+                }
+                if (in_array($status, ['SUBMITTED', 'CLOSED'], true)) {
+                    $history[] = ['IN_PROGRESS', 'SUBMITTED', 'Submitted with actual completion details'];
+                }
+                if ($status === 'CLOSED') {
+                    $history[] = ['SUBMITTED', 'CLOSED', 'Closed by Chief Engineer; plan baseline updated'];
                 }
 
-                $wo->recalculateCosts();
-
-                WorkOrderStatusHistory::firstOrCreate(
-                    ['work_order_id' => $wo->id, 'to_status_id' => $wo->status_id],
-                    [
-                        'from_status_id' => null,
-                        'changed_by' => $planner->id,
-                        'notes' => 'Initial demo status',
-                    ]
-                );
+                foreach ($history as [$from, $to, $notes]) {
+                    WorkOrderStatusHistory::firstOrCreate(
+                        [
+                            'work_order_id' => $wo->id,
+                            'from_status_id' => $from ? $statusId($from) : null,
+                            'to_status_id' => $statusId($to),
+                            'notes' => $notes,
+                        ],
+                        ['changed_by' => $chief->id]
+                    );
+                }
             }
 
-            // Maintenance requests
+            // A small set of synthetic maintenance requests.
             $requests = [
-                ['MR-DEMO-001', 'AST-002', 'Abnormal noise from crane 02 hoist gearbox', 'HIGH', 'pending'],
-                ['MR-DEMO-002', 'AST-006', 'Workshop A lighting circuit tripping', 'MEDIUM', 'approved'],
-                ['MR-DEMO-003', 'AST-004', 'Forklift 02 hydraulic oil leak', 'HIGH', 'converted'],
+                ['MR-DEMO-001', 'AST-002', 'Abnormal noise from auxiliary crane hoist gearbox', 'HIGH', 'pending'],
+                ['MR-DEMO-002', 'AST-004', 'Workshop A welding return cable damaged', 'MEDIUM', 'approved'],
+                ['MR-DEMO-003', 'AST-006', 'Dock pump 01 minor seal weep observed', 'HIGH', 'converted'],
             ];
             foreach ($requests as [$number, $assetCode, $description, $priority, $status]) {
                 MaintenanceRequest::updateOrCreate(
@@ -423,7 +544,7 @@ class DatabaseSeeder extends Seeder
                         'description' => $description,
                         'priority_id' => $id('priority', $priority),
                         'status' => $status,
-                        'approved_by' => $status === 'pending' ? null : $planner->id,
+                        'approved_by' => $status === 'pending' ? null : $chief->id,
                         'approved_at' => $status === 'pending' ? null : now()->subDay(),
                     ]
                 );

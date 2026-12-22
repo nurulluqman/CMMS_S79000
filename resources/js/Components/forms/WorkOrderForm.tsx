@@ -29,7 +29,6 @@ type WorkOrderFormData = {
     asset_id: number | '';
     maintenance_plan_id: number | '';
     type_id: number | '';
-    status_id: number | '';
     priority_id: number | '';
     assigned_to: number | '';
     supervisor_id: number | '';
@@ -49,7 +48,7 @@ export default function WorkOrderForm({
 }: {
     workOrder?: Partial<WorkOrderFormData> & { id?: number };
     options: {
-        statuses: LookupOption[];
+        statuses?: LookupOption[];
         priorities: LookupOption[];
         types: LookupOption[];
     };
@@ -65,7 +64,6 @@ export default function WorkOrderForm({
             asset_id: workOrder?.asset_id ?? '',
             maintenance_plan_id: workOrder?.maintenance_plan_id ?? '',
             type_id: workOrder?.type_id ?? '',
-            status_id: workOrder?.status_id ?? '',
             priority_id: workOrder?.priority_id ?? '',
             assigned_to: workOrder?.assigned_to ?? '',
             supervisor_id: workOrder?.supervisor_id ?? '',
@@ -225,21 +223,12 @@ export default function WorkOrderForm({
                             {renderOptions(options.priorities)}
                         </Select>
                     </Field>
-                    <Field label="Status" error={errors.status_id}>
-                        <Select
-                            value={data.status_id}
-                            onChange={(event) =>
-                                setData(
-                                    'status_id',
-                                    event.target.value
-                                        ? Number(event.target.value)
-                                        : '',
-                                )
-                            }
-                        >
-                            {renderOptions(options.statuses)}
-                        </Select>
-                    </Field>
+                    <div className="sm:col-span-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                        Lifecycle status is controlled on the work-order page:
+                        <span className="font-semibold text-slate-800">
+                            {' '}Open → In progress → Submitted → Closed.
+                        </span>
+                    </div>
                 </CardBody>
             </Card>
 

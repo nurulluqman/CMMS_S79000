@@ -136,12 +136,19 @@ class AssetController extends Controller
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
+        $current = $asset->current_meter;
+        if ($current !== null && (float) $validated['reading'] < (float) $current && ! $request->boolean('confirm_decrease')) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'reading' => 'Meter reading cannot decrease without an explicit correction flag.',
+            ]);
+        }
+
         $asset->meters()->create([
             ...$validated,
             'recorded_by' => $request->user()->id,
         ]);
 
-        if ((float) $validated['reading'] > (float) $asset->current_meter) {
+        if ($current === null || (float) $validated['reading'] >= (float) $current) {
             $asset->update(['current_meter' => $validated['reading'], 'updated_by' => $request->user()->id]);
         }
 

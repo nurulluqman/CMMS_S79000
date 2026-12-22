@@ -8,10 +8,17 @@ x-app: &app
   env_file:
     - .env
   environment:
-    DB_HOST: mysql
-    DB_PORT: "3306"
+    APP_TIMEZONE: Asia/Kuala_Lumpur
+    DB_CONNECTION: pgsql
+    DB_HOST: postgres
+    DB_PORT: "5432"
+    DB_DATABASE: ${DB_DATABASE:-aab_cmms}
+    DB_USERNAME: ${DB_USERNAME:-aab_cmms}
+    DB_PASSWORD: ${DB_PASSWORD:-change-me-db-password}
     REDIS_HOST: redis
     REDIS_PORT: "6379"
+    REDIS_PASSWORD: ${REDIS_PASSWORD:-change-me-redis-password}
+    TRUSTED_PROXIES: ${TRUSTED_PROXIES:-172.28.0.0/16}
     LOG_CHANNEL: stderr
   volumes:
     - storage_public:/var/www/html/storage/app/public
@@ -21,15 +28,15 @@ services:
   app:
     <<: *app
     ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
-    volumes:
-      - storage_public:/var/www/html/storage/app/public
-      - caddy_data:/data
-      - caddy_config:/config
+      - "127.0.0.1:${APP_HTTP_PORT:-8080}:80"
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 80) ? 0 : 1);"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
     depends_on:
-      mysql:
+      postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
@@ -43,7 +50,7 @@ services:
     healthcheck:
       disable: true
     depends_on:
-      mysql:
+      postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
@@ -56,7 +63,7 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
-      mysql:
+      postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
@@ -69,37 +76,37 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
-      mysql:
+      postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
 
-  mysql:
-    image: mysql:8.4
+  postgres:
+    image: postgres:17-alpine
     restart: unless-stopped
+    # Bound to loopback only for local administration/backup verification.
+    # Do not publish this port on a public interface.
+    ports:
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
     environment:
-      MYSQL_DATABASE: ${DB_DATABASE}
-      MYSQL_USER: ${DB_USERNAME}
-      MYSQL_PASSWORD: ${DB_PASSWORD}
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
-    command:
-      - --character-set-server=utf8mb4
-      - --collation-server=utf8mb4_unicode_ci
+      POSTGRES_DB: ${DB_DATABASE:-aab_cmms}
+      POSTGRES_USER: ${DB_USERNAME:-aab_cmms}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-change-me-db-password}
     volumes:
-      - mysql_data:/var/lib/mysql
+      - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 10s
       timeout: 5s
       retries: 12
-      start_period: 30s
+      start_period: 20s
 
   redis:
     image: redis:7-alpine
     restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD}"]
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:-change-me-redis-password}"]
     environment:
-      REDISCLI_AUTH: ${REDIS_PASSWORD}
+      REDISCLI_AUTH: ${REDIS_PASSWORD:-change-me-redis-password}
     volumes:
       - redis_data:/data
     healthcheck:
@@ -108,9 +115,29 @@ services:
       timeout: 5s
       retries: 10
 
+  # Optional local/public tunnel profile. Start with:
+  #   docker compose --profile tunnel up -d --build
+  # The Cloudflare dashboard must route the authorised student hostname to this
+  # origin service (HTTP app:80). The token lives only in the untracked .env.
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    profiles: ["tunnel"]
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    command: ["tunnel", "--no-autoupdate", "run"]
+    depends_on:
+      app:
+        condition: service_healthy
+
 volumes:
   storage_public:
-  mysql_data:
+  postgres_data:
   redis_data:
-  caddy_data:
-  caddy_config:
+
+networks:
+  default:
+    name: aab-cmms-net
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16

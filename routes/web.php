@@ -64,8 +64,6 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::post('/work-orders/{workOrder}/attachments', [WorkOrderController::class, 'uploadAttachment'])->name('work-orders.attachments.store');
         Route::delete('/work-orders/{workOrder}/attachments/{attachment}', [WorkOrderController::class, 'deleteAttachment'])->name('work-orders.attachments.destroy');
     });
-    Route::post('/work-orders/{workOrder}/approve', [WorkOrderController::class, 'approve'])
-        ->middleware('permission:work_orders.approve')->name('work-orders.approve');
     Route::delete('/work-orders/{workOrder}', [WorkOrderController::class, 'destroy'])
         ->middleware('permission:work_orders.delete')->name('work-orders.destroy');
 

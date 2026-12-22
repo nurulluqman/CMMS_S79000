@@ -26,7 +26,7 @@ return new class extends Migration
             $table->string('serial_no')->nullable();
             $table->date('purchase_date')->nullable();
             $table->date('warranty_expiry')->nullable();
-            $table->decimal('current_meter', 14, 2)->default(0);
+            $table->decimal('current_meter', 14, 2)->nullable();
             $table->string('qr_token', 64)->nullable()->unique();
             $table->boolean('is_active')->default(true);
             $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();

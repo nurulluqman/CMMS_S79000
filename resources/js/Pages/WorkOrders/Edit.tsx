@@ -30,7 +30,7 @@ export default function EditWorkOrder({
 }: {
     workOrder: WorkOrder;
     options: {
-        statuses: LookupOption[];
+        statuses?: LookupOption[];
         priorities: LookupOption[];
         types: LookupOption[];
     };
@@ -61,7 +61,6 @@ export default function EditWorkOrder({
                     asset_id: workOrder.asset_id ?? '',
                     maintenance_plan_id: workOrder.maintenance_plan_id ?? '',
                     type_id: workOrder.type_id ?? '',
-                    status_id: workOrder.status_id ?? '',
                     priority_id: workOrder.priority_id ?? '',
                     assigned_to: workOrder.assigned_to ?? '',
                     supervisor_id: workOrder.supervisor_id ?? '',

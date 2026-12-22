@@ -39,6 +39,11 @@ type PlanRow = {
     priority: string | null;
     priority_code: string | null;
     is_due: boolean;
+    is_overdue: boolean;
+    due_status: string;
+    due_label: string;
+    due_reason: string | null;
+    warnings: string[];
     is_active: boolean;
 };
 
@@ -251,6 +256,16 @@ export default function MaintenancePlansIndex({
                                             >
                                                 {formatDate(plan.next_due_at)}
                                             </span>
+                                            {plan.due_reason && (
+                                                <span className="mt-0.5 block max-w-[240px] text-[10px] leading-snug text-slate-400">
+                                                    {plan.due_reason}
+                                                </span>
+                                            )}
+                                            {plan.warnings.length > 0 && (
+                                                <span className="mt-0.5 block max-w-[240px] text-[10px] leading-snug text-amber-600">
+                                                    Warning: {plan.warnings.join('; ')}
+                                                </span>
+                                            )}
                                         </Td>
                                         <Td>
                                             <Badge
@@ -268,19 +283,25 @@ export default function MaintenancePlansIndex({
                                             </Badge>
                                         </Td>
                                         <Td>
-                                            {plan.is_due ? (
-                                                <Badge tone="bg-red-50 text-red-700 ring-red-600/20">
-                                                    Due
-                                                </Badge>
-                                            ) : plan.is_active ? (
-                                                <Badge tone="bg-emerald-50 text-emerald-700 ring-emerald-600/20">
-                                                    Active
-                                                </Badge>
-                                            ) : (
-                                                <Badge tone="bg-slate-100 text-slate-500 ring-slate-400/20">
-                                                    Inactive
-                                                </Badge>
-                                            )}
+                                            <Badge
+                                                tone={
+                                                    plan.due_status ===
+                                                    'overdue'
+                                                        ? 'bg-red-50 text-red-700 ring-red-600/20'
+                                                        : plan.due_status ===
+                                                            'due'
+                                                          ? 'bg-orange-50 text-orange-700 ring-orange-600/20'
+                                                          : plan.due_status ===
+                                                              'incomplete'
+                                                            ? 'bg-amber-50 text-amber-700 ring-amber-600/20'
+                                                            : plan.due_status ===
+                                                                'not_due'
+                                                              ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20'
+                                                              : 'bg-slate-100 text-slate-500 ring-slate-400/20'
+                                                }
+                                            >
+                                                {plan.due_label}
+                                            </Badge>
                                         </Td>
                                         <Td>
                                             <div className="flex items-center justify-end gap-1">

@@ -34,11 +34,6 @@ export default function Login({
         });
     };
 
-    const fillDemo = (email: string, password: string) => {
-        setData('email', email);
-        setData('password', password);
-    };
-
     return (
         <>
             <Head title="Sign in" />
@@ -92,7 +87,7 @@ export default function Login({
                                 {
                                     icon: ShieldCheck,
                                     title: 'Role-based access',
-                                    text: 'Eight yard roles, one system',
+                                    text: 'Chief Engineer, Technician and Viewer',
                                 },
                             ].map((feature) => (
                                 <div
@@ -268,53 +263,10 @@ export default function Login({
                             </button>
                         </form>
 
-                        <div className="mt-8 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                                Demo accounts
-                            </p>
-                            <div className="mt-2 grid gap-2">
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        fillDemo(
-                                            'admin@aab.test',
-                                            'Admin@12345',
-                                        )
-                                    }
-                                    className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-3 py-2 text-left transition hover:border-teal-300 hover:bg-teal-50/50"
-                                >
-                                    <span>
-                                        <span className="block text-xs font-semibold text-slate-800">
-                                            Administrator
-                                        </span>
-                                        <span className="block text-[11px] text-slate-500">
-                                            admin@aab.test · Admin@12345
-                                        </span>
-                                    </span>
-                                    <span className="rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-semibold text-teal-700">
-                                        Full access
-                                    </span>
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        fillDemo('user@aab.test', 'User@12345')
-                                    }
-                                    className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-3 py-2 text-left transition hover:border-teal-300 hover:bg-teal-50/50"
-                                >
-                                    <span>
-                                        <span className="block text-xs font-semibold text-slate-800">
-                                            Technician
-                                        </span>
-                                        <span className="block text-[11px] text-slate-500">
-                                            user@aab.test · User@12345
-                                        </span>
-                                    </span>
-                                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
-                                        Field user
-                                    </span>
-                                </button>
-                            </div>
+                        <div className="mt-8 rounded-xl border border-slate-200 bg-white p-4 text-xs leading-relaxed text-slate-500 shadow-sm">
+                            Access is restricted to provisioned accounts. Use the
+                            credentials issued by your administrator; passwords are
+                            never displayed on this page.
                         </div>
 
                         <p className="mt-6 text-center text-[11px] text-slate-400">

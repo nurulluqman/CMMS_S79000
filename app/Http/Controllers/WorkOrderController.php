@@ -14,11 +14,13 @@ use App\Models\WorkOrderLabor;
 use App\Models\WorkOrderPart;
 use App\Models\WorkOrderStatusHistory;
 use App\Models\WorkOrderTask;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -30,7 +32,7 @@ class WorkOrderController extends Controller
 
         $query = WorkOrder::query()
             ->with(['asset:id,code,name', 'status:id,name,code', 'priority:id,name,code', 'type:id,name,code', 'assignee:id,name', 'supervisor:id,name'])
-            ->when(! $user->can('work_orders.assign'), function ($q) use ($user) {
+            ->when(! $this->canSeeAllWorkOrders($user), function ($q) use ($user) {
                 $q->where(function ($inner) use ($user) {
                     $inner->where('assigned_to', $user->id)->orWhere('supervisor_id', $user->id);
                 });
@@ -95,25 +97,57 @@ class WorkOrderController extends Controller
         $validated['updated_by'] = $request->user()->id;
         $validated['requested_by'] = $validated['requested_by'] ?? $request->user()->id;
 
+        $openStatus = Lookup::where('type', 'work_order_status')->where('code', 'OPEN')->firstOrFail();
+        $validated['status_id'] = $openStatus->id;
+        $planId = $validated['maintenance_plan_id'] ?? null;
+        $validated['maintenance_plan_id'] = $planId;
+        $validated['active_plan_key'] = $planId;
         $tasks = $validated['tasks'] ?? [];
         unset($validated['tasks']);
 
-        $workOrder = WorkOrder::create($validated);
+        if ($planId !== null) {
+            if (WorkOrder::where('active_plan_key', $planId)->exists()) {
+                throw ValidationException::withMessages([
+                    'maintenance_plan_id' => 'An active work order already exists for this maintenance plan.',
+                ]);
+            }
 
-        foreach (array_values($tasks) as $index => $task) {
-            if (! empty($task['description'])) {
-                $workOrder->tasks()->create([
-                    'sequence' => $index + 1,
-                    'description' => $task['description'],
+            $planIsActive = MaintenancePlan::whereKey($planId)->where('is_active', true)->exists();
+            if (! $planIsActive) {
+                throw ValidationException::withMessages([
+                    'maintenance_plan_id' => 'The selected maintenance plan is inactive.',
                 ]);
             }
         }
 
-        $workOrder->statusHistory()->create([
-            'to_status_id' => $workOrder->status_id,
-            'changed_by' => $request->user()->id,
-            'notes' => 'Work order created',
-        ]);
+        try {
+            $workOrder = DB::transaction(function () use ($validated, $tasks, $request) {
+                $workOrder = WorkOrder::create($validated);
+
+                foreach (array_values($tasks) as $index => $task) {
+                    if (! empty($task['description'])) {
+                        $workOrder->tasks()->create([
+                            'sequence' => $index + 1,
+                            'description' => $task['description'],
+                        ]);
+                    }
+                }
+
+                $workOrder->statusHistory()->create([
+                    'to_status_id' => $workOrder->status_id,
+                    'changed_by' => $request->user()->id,
+                    'notes' => 'Work order created',
+                ]);
+
+                return $workOrder;
+            });
+        } catch (QueryException $exception) {
+            report($exception);
+
+            throw ValidationException::withMessages([
+                'maintenance_plan_id' => 'An active work order already exists for this maintenance plan.',
+            ]);
+        }
 
         return redirect()->route('work-orders.show', $workOrder)->with('success', 'Work order created successfully.');
     }
@@ -159,17 +193,30 @@ class WorkOrderController extends Controller
         $validated['updated_by'] = $request->user()->id;
         unset($validated['tasks']);
 
-        $oldStatus = $workOrder->status_id;
-        $workOrder->update($validated);
+        if ($workOrder->isOpen()) {
+            $newPlanId = array_key_exists('maintenance_plan_id', $validated)
+                ? $validated['maintenance_plan_id']
+                : $workOrder->maintenance_plan_id;
 
-        if ($oldStatus !== $workOrder->status_id) {
-            $workOrder->statusHistory()->create([
-                'from_status_id' => $oldStatus,
-                'to_status_id' => $workOrder->status_id,
-                'changed_by' => $request->user()->id,
-                'notes' => 'Status changed from edit form',
-            ]);
+            if ($newPlanId !== $workOrder->maintenance_plan_id) {
+                if ($newPlanId !== null && WorkOrder::where('active_plan_key', $newPlanId)->whereKeyNot($workOrder->id)->exists()) {
+                    throw ValidationException::withMessages([
+                        'maintenance_plan_id' => 'An active work order already exists for this maintenance plan.',
+                    ]);
+                }
+                $validated['active_plan_key'] = $newPlanId;
+            }
+
+            if (array_key_exists('maintenance_plan_id', $validated)) {
+                $validated['active_plan_key'] = $newPlanId;
+            }
         }
+
+        // Status is never changed through the edit form. Only lifecycle
+        // transitions through updateStatus can move the work order.
+        unset($validated['status_id']);
+
+        $workOrder->update($validated);
 
         return redirect()->route('work-orders.show', $workOrder)->with('success', 'Work order updated successfully.');
     }
@@ -182,67 +229,146 @@ class WorkOrderController extends Controller
         $validated = $request->validate([
             'status_id' => ['required', 'exists:lookups,id'],
             'notes' => ['nullable', 'string', 'max:1000'],
+            'return_reason' => ['nullable', 'string', 'max:2000'],
+            'actual_end' => ['nullable', 'date'],
+            'actual_hours' => ['nullable', 'numeric', 'gt:0', 'max:1000'],
+            'actual_meter' => ['nullable', 'numeric', 'min:0'],
+            'completion_notes' => ['nullable', 'string', 'max:5000'],
         ]);
 
-        $newStatus = Lookup::findOrFail($validated['status_id']);
-        $oldStatus = $workOrder->status_id;
-
-        $updates = [
-            'status_id' => $newStatus->id,
-            'updated_by' => $request->user()->id,
-        ];
-
-        if ($newStatus->code === 'IN_PROGRESS' && ! $workOrder->actual_start) {
-            $updates['actual_start'] = now();
+        $newStatus = Lookup::where('type', 'work_order_status')->whereKey($validated['status_id'])->first();
+        if (! $newStatus) {
+            throw ValidationException::withMessages(['status_id' => 'The selected status is not a work-order status.']);
         }
 
-        if (in_array($newStatus->code, ['COMPLETED', 'CLOSED'], true)) {
-            $updates['actual_end'] = $workOrder->actual_end ?? now();
-            $updates['closed_at'] = $workOrder->closed_at ?? now();
-            $updates['closed_by'] = $workOrder->closed_by ?? $request->user()->id;
+        $targetCode = $newStatus->code;
+        $currentCode = $workOrder->statusCode();
+
+        if (! in_array($targetCode, ['OPEN', 'IN_PROGRESS', 'SUBMITTED', 'CLOSED'], true)) {
+            throw ValidationException::withMessages([
+                'status_id' => 'Unsupported lifecycle status. Allowed path: Open -> In progress -> Submitted -> Closed.',
+            ]);
         }
 
-        if (in_array($newStatus->code, ['DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'IN_PROGRESS', 'ON_HOLD'], true)) {
-            $updates['actual_end'] = null;
-            $updates['closed_at'] = null;
-            $updates['closed_by'] = null;
+        // Check close permission before the idempotent already-closed return,
+        // so a Technician cannot probe a closed record through this endpoint.
+        if ($targetCode === 'CLOSED') {
+            abort_unless($request->user()->can('work_orders.close'), 403);
         }
 
-        $workOrder->update($updates);
+        if ($currentCode === $targetCode) {
+            if ($targetCode === 'CLOSED') {
+                return back()->with('success', 'Work order is already closed; the plan baseline was not changed again.');
+            }
 
-        $workOrder->statusHistory()->create([
-            'from_status_id' => $oldStatus,
-            'to_status_id' => $newStatus->id,
-            'changed_by' => $request->user()->id,
-            'notes' => $validated['notes'] ?? null,
-        ]);
+            throw ValidationException::withMessages(['status_id' => 'The work order is already in this status.']);
+        }
 
-        return back()->with('success', 'Work order status updated.');
-    }
+        if ($targetCode === 'OPEN') {
+            throw ValidationException::withMessages(['status_id' => 'A work order cannot be moved back to Open.']);
+        }
 
-    public function approve(Request $request, WorkOrder $workOrder): RedirectResponse
-    {
-        abort_unless($request->user()->can('work_orders.approve'), 403);
+        if ($targetCode === 'IN_PROGRESS' && $currentCode === 'OPEN') {
+            return $this->startWorkOrder($request, $workOrder, $newStatus, $validated['notes'] ?? null);
+        }
 
-        $approvedStatus = Lookup::where('type', 'work_order_status')->where('code', 'APPROVED')->first();
-        $oldStatus = $workOrder->status_id;
+        if ($targetCode === 'IN_PROGRESS' && $currentCode === 'SUBMITTED') {
+            abort_unless($request->user()->can('work_orders.close'), 403);
 
-        $workOrder->update([
-            'approval_status' => 'approved',
-            'approved_by' => $request->user()->id,
-            'approved_at' => now(),
-            'status_id' => $approvedStatus?->id ?? $workOrder->status_id,
-            'updated_by' => $request->user()->id,
-        ]);
+            $returnReason = trim((string) ($validated['return_reason'] ?? ''));
+            if ($returnReason === '') {
+                throw ValidationException::withMessages(['return_reason' => 'A return reason is required when returning a submitted work order to In progress.']);
+            }
 
-        $workOrder->statusHistory()->create([
-            'from_status_id' => $oldStatus,
-            'to_status_id' => $workOrder->status_id,
-            'changed_by' => $request->user()->id,
-            'notes' => 'Work order approved',
-        ]);
+            DB::transaction(function () use ($request, $workOrder, $newStatus, $validated, $returnReason) {
+                $locked = WorkOrder::whereKey($workOrder->id)->lockForUpdate()->firstOrFail();
+                if ($locked->statusCode() !== 'SUBMITTED') {
+                    throw ValidationException::withMessages(['status_id' => 'Only a Submitted work order can be returned to In progress.']);
+                }
 
-        return back()->with('success', 'Work order approved.');
+                $oldStatus = $locked->status_id;
+                $locked->update([
+                    'status_id' => $newStatus->id,
+                    'return_reason' => $returnReason,
+                    'updated_by' => $request->user()->id,
+                ]);
+
+                $noteSuffix = ! empty($validated['notes']) ? ' | '.$validated['notes'] : '';
+                $locked->statusHistory()->create([
+                    'from_status_id' => $oldStatus,
+                    'to_status_id' => $newStatus->id,
+                    'changed_by' => $request->user()->id,
+                    'notes' => 'Returned to In progress: '.$returnReason.$noteSuffix,
+                ]);
+            });
+
+            return back()->with('success', 'Work order returned to In progress.');
+        }
+
+        if ($targetCode === 'SUBMITTED') {
+            if ($currentCode !== 'IN_PROGRESS') {
+                throw ValidationException::withMessages(['status_id' => 'Only an In progress work order can be submitted for closure.']);
+            }
+
+            $plan = $workOrder->maintenancePlan;
+            $requiresMeter = $plan !== null && $plan->usesMeter();
+            $submit = $request->validate([
+                'actual_end' => ['required', 'date'],
+                'actual_hours' => ['required', 'numeric', 'gt:0', 'max:1000'],
+                'actual_meter' => [$requiresMeter ? 'required' : 'nullable', 'numeric', 'min:0'],
+                'completion_notes' => ['required', 'string', 'min:5', 'max:5000'],
+                'notes' => ['nullable', 'string', 'max:1000'],
+            ]);
+
+            $actualEnd = Carbon::parse($submit['actual_end']);
+            if ($workOrder->actual_start !== null && $actualEnd->lt($workOrder->actual_start)) {
+                throw ValidationException::withMessages(['actual_end' => 'Actual completion must not be earlier than actual start.']);
+            }
+
+            if ($requiresMeter && $plan->last_meter !== null && (float) $submit['actual_meter'] < (float) $plan->last_meter) {
+                throw ValidationException::withMessages(['actual_meter' => 'Actual completion meter cannot be lower than the plan baseline.']);
+            }
+
+            DB::transaction(function () use ($request, $workOrder, $newStatus, $submit) {
+                $locked = WorkOrder::whereKey($workOrder->id)->lockForUpdate()->firstOrFail();
+                if ($locked->statusCode() !== 'IN_PROGRESS') {
+                    throw ValidationException::withMessages(['status_id' => 'Only an In progress work order can be submitted for closure.']);
+                }
+
+                $oldStatus = $locked->status_id;
+                $locked->update([
+                    'status_id' => $newStatus->id,
+                    'actual_end' => $submit['actual_end'],
+                    'actual_hours' => $submit['actual_hours'],
+                    'actual_meter' => $submit['actual_meter'] ?? null,
+                    'completion_notes' => $submit['completion_notes'],
+                    'submitted_at' => now(),
+                    'updated_by' => $request->user()->id,
+                ]);
+
+                $noteSuffix = ! empty($submit['notes']) ? ': '.$submit['notes'] : '';
+                $locked->statusHistory()->create([
+                    'from_status_id' => $oldStatus,
+                    'to_status_id' => $newStatus->id,
+                    'changed_by' => $request->user()->id,
+                    'notes' => 'Submitted for closure'.$noteSuffix,
+                ]);
+            });
+
+            return back()->with('success', 'Work order submitted for Chief Engineer closure.');
+        }
+
+        if ($targetCode === 'CLOSED') {
+            abort_unless($request->user()->can('work_orders.close'), 403);
+
+            if ($currentCode !== 'SUBMITTED') {
+                throw ValidationException::withMessages(['status_id' => 'Only a Submitted work order can be closed. Open -> Closed is not allowed.']);
+            }
+
+            return $this->closeWorkOrder($request, $workOrder, $newStatus, $validated['notes'] ?? null);
+        }
+
+        throw ValidationException::withMessages(['status_id' => 'Invalid lifecycle transition.']);
     }
 
     public function addTask(Request $request, WorkOrder $workOrder): RedirectResponse
@@ -304,17 +430,17 @@ class WorkOrderController extends Controller
 
         $validated = $request->validate([
             'inventory_item_id' => ['required', 'exists:inventory_items,id'],
-            'quantity' => ['required', 'numeric', 'min:0.01'],
+            'quantity' => ['required', 'numeric', 'gt:0'],
         ]);
 
-        $item = InventoryItem::findOrFail($validated['inventory_item_id']);
+        $quantity = (float) $validated['quantity'];
+        $issued = DB::transaction(function () use ($request, $workOrder, $validated, $quantity) {
+            $item = InventoryItem::whereKey($validated['inventory_item_id'])->lockForUpdate()->firstOrFail();
 
-        if ((float) $item->current_stock < (float) $validated['quantity']) {
-            return back()->with('error', 'Insufficient stock for '.$item->name.'.');
-        }
+            if ((float) $item->current_stock < $quantity) {
+                return false;
+            }
 
-        DB::transaction(function () use ($request, $workOrder, $item, $validated) {
-            $quantity = (float) $validated['quantity'];
             $unitCost = (float) $item->unit_cost;
 
             $workOrder->parts()->create([
@@ -333,7 +459,7 @@ class WorkOrderController extends Controller
                 'inventory_item_id' => $item->id,
                 'warehouse_id' => $item->warehouse_id,
                 'type' => 'issue',
-                'quantity' => $quantity,
+                'quantity' => -$quantity,
                 'unit_cost' => $unitCost,
                 'reference_type' => WorkOrder::class,
                 'reference_id' => $workOrder->id,
@@ -343,7 +469,13 @@ class WorkOrderController extends Controller
             ]);
 
             $workOrder->recalculateCosts();
+
+            return true;
         });
+
+        if (! $issued) {
+            return back()->with('error', 'Insufficient stock for the requested part quantity.');
+        }
 
         return back()->with('success', 'Part issued to work order.');
     }
@@ -391,10 +523,103 @@ class WorkOrderController extends Controller
         return redirect()->route('work-orders.index')->with('success', 'Work order deleted.');
     }
 
+    private function startWorkOrder(Request $request, WorkOrder $workOrder, Lookup $newStatus, ?string $notes): RedirectResponse
+    {
+        DB::transaction(function () use ($request, $workOrder, $newStatus, $notes) {
+            $locked = WorkOrder::whereKey($workOrder->id)->lockForUpdate()->firstOrFail();
+            if ($locked->statusCode() !== 'OPEN') {
+                throw ValidationException::withMessages(['status_id' => 'Only an Open work order can be started.']);
+            }
+
+            $oldStatus = $locked->status_id;
+            $locked->update([
+                'status_id' => $newStatus->id,
+                'actual_start' => $locked->actual_start ?? now(),
+                'updated_by' => $request->user()->id,
+            ]);
+
+            $locked->statusHistory()->create([
+                'from_status_id' => $oldStatus,
+                'to_status_id' => $newStatus->id,
+                'changed_by' => $request->user()->id,
+                'notes' => $notes ?: 'Work started',
+            ]);
+        });
+
+        return back()->with('success', 'Work order moved to In progress.');
+    }
+
+    private function closeWorkOrder(Request $request, WorkOrder $workOrder, Lookup $closedStatus, ?string $notes): RedirectResponse
+    {
+        DB::transaction(function () use ($request, $workOrder, $closedStatus, $notes) {
+            $locked = WorkOrder::whereKey($workOrder->id)->lockForUpdate()->firstOrFail();
+            $currentCode = $locked->statusCode();
+
+            if ($currentCode === 'CLOSED') {
+                return;
+            }
+
+            if ($currentCode !== 'SUBMITTED') {
+                throw ValidationException::withMessages(['status_id' => 'Only a Submitted work order can be closed.']);
+            }
+
+            $plan = $locked->maintenance_plan_id
+                ? MaintenancePlan::whereKey($locked->maintenance_plan_id)->lockForUpdate()->first()
+                : null;
+
+            if ($locked->actual_end === null || $locked->actual_hours === null || blank($locked->completion_notes)) {
+                throw ValidationException::withMessages([
+                    'actual_end' => 'Closure requires actual completion date, actual hours and completion notes from the submitted work order.',
+                ]);
+            }
+
+            if ($plan !== null && $plan->usesMeter() && $locked->actual_meter === null) {
+                throw ValidationException::withMessages([
+                    'actual_meter' => 'Closure of a running-hour or dual plan requires the actual completion meter reading.',
+                ]);
+            }
+
+            $oldStatus = $locked->status_id;
+            $now = now();
+            $locked->update([
+                'status_id' => $closedStatus->id,
+                'approval_status' => 'approved',
+                'approved_by' => $request->user()->id,
+                'approved_at' => $now,
+                'closed_by' => $request->user()->id,
+                'closed_at' => $now,
+                'active_plan_key' => null,
+                'updated_by' => $request->user()->id,
+            ]);
+
+            if ($plan !== null) {
+                $updates = [
+                    'last_done_at' => $locked->actual_end,
+                    'updated_by' => $request->user()->id,
+                ];
+
+                if ($plan->usesMeter()) {
+                    $updates['last_meter'] = $locked->actual_meter;
+                }
+
+                $plan->update($updates);
+            }
+
+            $locked->statusHistory()->create([
+                'from_status_id' => $oldStatus,
+                'to_status_id' => $closedStatus->id,
+                'changed_by' => $request->user()->id,
+                'notes' => 'Closed using actual completion details'.($plan ? '; baseline updated for '.$plan->code : '').($notes ? ' | '.$notes : ''),
+            ]);
+        });
+
+        return back()->with('success', 'Work order closed. Maintenance plan baseline updated from actual completion details.');
+    }
+
     private function ensureCanView(Request $request, WorkOrder $workOrder): void
     {
         $user = $request->user();
-        if ($user->can('work_orders.assign')) {
+        if ($this->canSeeAllWorkOrders($user)) {
             return;
         }
 
@@ -402,6 +627,11 @@ class WorkOrderController extends Controller
             $workOrder->assigned_to === $user->id || $workOrder->supervisor_id === $user->id,
             403
         );
+    }
+
+    private function canSeeAllWorkOrders(User $user): bool
+    {
+        return $user->can('work_orders.assign') || $user->hasRole('Viewer');
     }
 
     private function validated(Request $request): array
@@ -412,7 +642,6 @@ class WorkOrderController extends Controller
             'asset_id' => ['nullable', 'exists:assets,id'],
             'maintenance_plan_id' => ['nullable', 'exists:maintenance_plans,id'],
             'type_id' => ['nullable', 'exists:lookups,id'],
-            'status_id' => ['nullable', 'exists:lookups,id'],
             'priority_id' => ['nullable', 'exists:lookups,id'],
             'assigned_to' => ['nullable', 'exists:users,id'],
             'supervisor_id' => ['nullable', 'exists:users,id'],

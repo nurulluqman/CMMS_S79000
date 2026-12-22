@@ -19,7 +19,7 @@ class MaintenanceRequestController extends Controller
 
         $query = MaintenanceRequest::query()
             ->with(['asset:id,code,name', 'priority:id,name,code', 'requester:id,name', 'department:id,name', 'approver:id,name'])
-            ->when(! $user->can('maintenance_requests.approve'), fn ($q) => $q->where('requested_by', $user->id))
+            ->when(! $user->can('maintenance_requests.approve') && ! $user->hasRole('Viewer'), fn ($q) => $q->where('requested_by', $user->id))
             ->when($request->search, function ($q, $search) {
                 $q->where(function ($inner) use ($search) {
                     $inner->where('number', 'like', "%{$search}%")
@@ -90,7 +90,7 @@ class MaintenanceRequestController extends Controller
             return back()->with('error', 'Only pending requests can be approved.');
         }
 
-        $approvedStatus = Lookup::where('type', 'work_order_status')->where('code', 'APPROVED')->first();
+        $openStatus = Lookup::where('type', 'work_order_status')->where('code', 'OPEN')->firstOrFail();
         $correctiveType = Lookup::where('type', 'work_order_type')->where('code', 'CORRECTIVE')->first();
 
         $workOrder = WorkOrder::create([
@@ -100,11 +100,9 @@ class MaintenanceRequestController extends Controller
             'request_id' => $maintenanceRequest->id,
             'requested_by' => $maintenanceRequest->requested_by,
             'type_id' => $correctiveType?->id,
-            'status_id' => $approvedStatus?->id,
+            'status_id' => $openStatus->id,
             'priority_id' => $maintenanceRequest->priority_id,
-            'approval_status' => 'approved',
-            'approved_by' => $request->user()->id,
-            'approved_at' => now(),
+            'approval_status' => 'pending',
             'created_by' => $request->user()->id,
             'updated_by' => $request->user()->id,
         ]);

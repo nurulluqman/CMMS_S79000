@@ -51,9 +51,6 @@ class AuthenticatedSessionController extends Controller
         $user = $request->user();
 
         return match (true) {
-            $user->hasRole('Storekeeper') => route('inventory.index', absolute: false),
-            $user->hasRole('Procurement Officer') => route('inventory.index', absolute: false),
-            $user->hasRole('Auditor') => route('reports.index', absolute: false),
             $user->hasRole('Technician') => route('work-orders.index', absolute: false),
             default => route('dashboard', absolute: false),
         };

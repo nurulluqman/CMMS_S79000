@@ -9,13 +9,16 @@ type Plan = {
     asset_id: number;
     code: string;
     name: string;
-    frequency_type: 'calendar' | 'meter';
+    frequency_type: 'calendar' | 'meter' | 'dual';
     interval_value: number;
     interval_unit: string;
-    next_due_at: string | null;
+    last_done_at: string | null;
+    last_meter: string | number | null;
+    meter_interval_hours: string | number | null;
     priority_id: number | null;
     estimated_hours: string | number;
     instructions: string | null;
+    source_label: string | null;
     is_active: boolean;
 };
 
@@ -50,10 +53,19 @@ export default function EditMaintenancePlan({
                     frequency_type: plan.frequency_type,
                     interval_value: plan.interval_value,
                     interval_unit: plan.interval_unit,
-                    next_due_at: plan.next_due_at?.slice(0, 16) ?? '',
+                    last_done_at: plan.last_done_at?.slice(0, 16) ?? '',
+                    last_meter:
+                        plan.last_meter === null
+                            ? ''
+                            : Number(plan.last_meter),
+                    meter_interval_hours:
+                        plan.meter_interval_hours === null
+                            ? ''
+                            : Number(plan.meter_interval_hours),
                     priority_id: plan.priority_id ?? '',
                     estimated_hours: Number(plan.estimated_hours ?? 0),
                     instructions: plan.instructions ?? '',
+                    source_label: plan.source_label ?? '',
                     is_active: plan.is_active,
                 }}
                 assets={assets}

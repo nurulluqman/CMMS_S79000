@@ -22,7 +22,7 @@ class RoleController extends Controller
                 'name' => $role->name,
                 'users_count' => $role->users_count,
                 'permissions_count' => $role->permissions_count,
-                'is_super_admin' => $role->name === 'Super Admin',
+                'is_super_admin' => $role->name === 'Chief Engineer',
             ]);
 
         return Inertia::render('Settings/Roles/Index', [
@@ -48,7 +48,7 @@ class RoleController extends Controller
                 'id' => $role->id,
                 'name' => $role->name,
                 'permissions' => $role->permissions->pluck('name'),
-                'is_super_admin' => $role->name === 'Super Admin',
+                'is_super_admin' => $role->name === 'Chief Engineer',
             ],
             'permissionGroups' => $permissions,
         ]);
@@ -63,10 +63,10 @@ class RoleController extends Controller
             'permissions.*' => ['exists:permissions,name'],
         ]);
 
-        if ($role->name === 'Super Admin') {
+        if ($role->name === 'Chief Engineer') {
             $role->syncPermissions(Permission::all());
 
-            return redirect()->route('settings.roles.index')->with('success', 'Super Admin always keeps all permissions.');
+            return redirect()->route('settings.roles.index')->with('success', 'Chief Engineer always keeps all permissions.');
         }
 
         $role->syncPermissions($validated['permissions'] ?? []);

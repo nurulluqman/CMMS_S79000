@@ -20,7 +20,7 @@ class ReportController extends Controller
         $base = WorkOrder::query()->whereBetween('created_at', [$from->startOfDay(), $to->endOfDay()]);
 
         $total = (clone $base)->count();
-        $completed = (clone $base)->whereHas('status', fn ($q) => $q->whereIn('code', ['COMPLETED', 'CLOSED']))->count();
+        $completed = (clone $base)->whereHas('status', fn ($q) => $q->where('code', 'CLOSED'))->count();
         $overdue = (clone $base)->overdue()->count();
         $downtime = (int) (clone $base)->sum('downtime_minutes');
         $cost = (float) (clone $base)->sum('total_cost');
@@ -33,7 +33,7 @@ class ReportController extends Controller
 
         $preventiveTotal = (clone $base)->whereHas('type', fn ($q) => $q->where('code', 'PREVENTIVE'))->count();
         $preventiveCompleted = (clone $base)->whereHas('type', fn ($q) => $q->where('code', 'PREVENTIVE'))
-            ->whereHas('status', fn ($q) => $q->whereIn('code', ['COMPLETED', 'CLOSED']))->count();
+            ->whereHas('status', fn ($q) => $q->where('code', 'CLOSED'))->count();
 
         $byStatus = (clone $base)->selectRaw('status_id, count(*) as total, sum(total_cost) as cost')
             ->groupBy('status_id')->with('status:id,name,code')->get()
@@ -47,7 +47,7 @@ class ReportController extends Controller
             ->whereNotNull('asset_id')->groupBy('asset_id')->with('asset:id,code,name')->orderByDesc('cost')->limit(10)->get()
             ->map(fn ($row) => ['asset' => $row->asset?->name, 'code' => $row->asset?->code, 'total' => (int) $row->total, 'cost' => (float) $row->cost]);
 
-        $overdueWorkOrders = WorkOrder::overdue()->with(['asset:id,name', 'status:id,name,code', 'priority:id,name,code'])->limit(10)->get()
+        $overdueWorkOrders = (clone $base)->overdue()->with(['asset:id,name', 'status:id,name,code', 'priority:id,name,code'])->limit(10)->get()
             ->map(fn (WorkOrder $wo) => [
                 'id' => $wo->id,
                 'number' => $wo->number,
@@ -117,7 +117,7 @@ class ReportController extends Controller
             ->latest()
             ->get();
         $filename = 'work-orders-'.now()->format('Ymd-His').'.csv';
-        $headers = ['Number', 'Title', 'Asset', 'Type', 'Status', 'Priority', 'Assignee', 'Scheduled End', 'Total Cost', 'Created At'];
+        $headers = ['Number', 'Title', 'Asset', 'Type', 'Status', 'Priority', 'Assignee', 'Scheduled End', 'Actual End', 'Actual Hours', 'Total Cost', 'Created At'];
         $callback = function () use ($rows, $headers) {
             $handle = fopen('php://output', 'w');
             fputcsv($handle, $headers);
@@ -125,7 +125,7 @@ class ReportController extends Controller
                 fputcsv($handle, [
                     $wo->number, $wo->title, $wo->asset?->name, $wo->type?->name, $wo->status?->name,
                     $wo->priority?->name, $wo->assignee?->name, $wo->scheduled_end?->toDateString(),
-                    $wo->total_cost, $wo->created_at?->toDateTimeString(),
+                    $wo->actual_end?->toDateString(), $wo->actual_hours, $wo->total_cost, $wo->created_at?->toDateTimeString(),
                 ]);
             }
             fclose($handle);

@@ -15,7 +15,7 @@ class Asset extends Model
     use LogsActivity, SoftDeletes;
 
     protected $fillable = [
-        'yard_id', 'department_id', 'location_id', 'parent_id', 'category_id',
+        'yard_id', 'vessel_id', 'department_id', 'location_id', 'parent_id', 'category_id',
         'status_id', 'criticality_id', 'meter_type_id', 'code', 'name', 'description',
         'manufacturer', 'model', 'serial_no', 'purchase_date', 'warranty_expiry',
         'current_meter', 'qr_token', 'is_active', 'created_by', 'updated_by',
@@ -41,6 +41,11 @@ class Asset extends Model
         static::creating(function (Asset $asset) {
             $asset->qr_token ??= (string) Str::uuid();
         });
+    }
+
+    public function vessel(): BelongsTo
+    {
+        return $this->belongsTo(Vessel::class);
     }
 
     public function yard(): BelongsTo

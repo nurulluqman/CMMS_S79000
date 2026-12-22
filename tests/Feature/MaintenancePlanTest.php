@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Asset;
 use App\Models\Lookup;
 use App\Models\MaintenancePlan;
 use App\Models\User;
@@ -29,20 +30,22 @@ class MaintenancePlanTest extends TestCase
         $admin = $this->admin();
 
         $this->actingAs($admin)->post('/pm-plans', [
-            'asset_id' => 1,
+            'asset_id' => Asset::where('code', 'AST-001')->value('id'),
             'code' => 'PM-TEST-01',
             'name' => 'Test monthly crane inspection',
             'frequency_type' => 'calendar',
             'interval_value' => 30,
             'interval_unit' => 'days',
-            'next_due_at' => now()->subDay()->toDateTimeString(),
+            'last_done_at' => now()->subDays(31)->toDateTimeString(),
             'priority_id' => Lookup::where('type', 'priority')->where('code', 'HIGH')->value('id'),
             'estimated_hours' => 2,
             'instructions' => 'Test instructions',
+            'source_label' => 'Feature test fixture',
             'is_active' => true,
         ])->assertSessionHasNoErrors();
 
         $plan = MaintenancePlan::where('code', 'PM-TEST-01')->firstOrFail();
+        $originalLastDone = $plan->last_done_at?->toDateTimeString();
         $this->assertTrue($plan->isDue());
 
         $this->actingAs($admin)->post("/pm-plans/{$plan->id}/generate")
@@ -50,9 +53,10 @@ class MaintenancePlanTest extends TestCase
 
         $workOrder = WorkOrder::where('maintenance_plan_id', $plan->id)->firstOrFail();
         $this->assertSame('PREVENTIVE', $workOrder->type->code);
-        $this->assertSame('APPROVED', $workOrder->status->code);
-        $this->assertNotNull($plan->fresh()->last_done_at);
-        $this->assertTrue($plan->fresh()->next_due_at->isFuture());
+        $this->assertSame('OPEN', $workOrder->status->code);
+        $this->assertSame($plan->id, $workOrder->active_plan_key);
+        $this->assertSame($originalLastDone, $plan->fresh()->last_done_at?->toDateTimeString());
+        $this->assertTrue($plan->fresh()->isDue());
 
         $this->actingAs($admin)->post("/pm-plans/{$plan->id}/generate")
             ->assertSessionHas('error');

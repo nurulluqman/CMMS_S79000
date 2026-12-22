@@ -1,274 +1,69 @@
-# 24/7 Public Deployment (VPS + Docker)
+# Deployment reference — AAB Shipyard CMMS
 
-This guide runs the CMMS on an always-on Linux VPS so the public link stays available even when the development laptop is switched off. It does **not** use `php artisan serve` or a Cloudflare Quick Tunnel.
+This file is a concise index. Full instructions and evidence:
 
-## Architecture
+- **Level 4 origin deployment (Docker + PostgreSQL 17 + Cloudflare Tunnel):** `docs/deployment/CLOUDFLARE_DEPLOYMENT.md`
+- **Verified backup/restore and disaster recovery:** `docs/deployment/RESTORE_EVIDENCE.md`
+- **Test results and TC01–TC20 register:** `docs/testing/TEST_REGISTER.md`, `docs/testing/TEST_RUN_2026-12-22.md`
+- **Preserved public InfinityFree link:** `INFINITYFREE.md`
+- **Security and credential rotation:** `docs/security/SECURITY.md`
 
-```text
-Internet (HTTPS :443)
-        |
-        v
-app container: FrankenPHP (PHP 8.4) + Caddy (automatic HTTPS via Let's Encrypt)
-        |-- migrate  (one-shot: php artisan migrate --force)
-        |-- queue    (php artisan queue:work)
-        |-- scheduler (php artisan schedule:work)
-        |
-        +--> mysql container (MySQL 8.4, persistent volume)
-        +--> redis container (Redis 7, persistent volume)
-        +--> storage_public volume (work-order attachments)
-        +--> caddy_data / caddy_config volumes (TLS certificates/config)
-```
-
-All containers use `restart: unless-stopped`; the VPS boots Docker and the stack automatically after a reboot.
-
----
-
-## 1. Requirements
-
-| Item | Minimum |
-|---|---|
-| VPS | Ubuntu 24.04 LTS, 2 GB RAM, 1–2 vCPU, 20 GB SSD |
-| Network | Public IPv4, TCP 80 and 443 reachable (plus UDP 443 for HTTP/3) |
-| Domain | A domain or subdomain, e.g. `cmms.yourdomain.com` |
-| Software | Docker Engine + Docker Compose v2 on the VPS |
-
-Recommended VPS region: Singapore (close to Malaysia). Any provider works (DigitalOcean, Hetzner, Vultr, Linode, AWS Lightsail, local provider).
-
-> **No domain yet?** For a quick test, use a wildcard DNS service that points at your VPS IP: `APP_URL=https://cmms.<YOUR_VPS_IP>.nip.io` (for example `https://cmms.203.0.113.10.nip.io`). Caddy will request a Let's Encrypt certificate for it. A real domain is recommended for long-term use.
-
-### DNS
-
-Create an `A` record pointing your domain to the VPS IPv4 address:
-
-```text
-cmms.yourdomain.com  ->  <VPS_IP>
-```
-
-Keep Cloudflare DNS **DNS only** (grey cloud) for this setup. Caddy issues and renews its own certificate; proxying through Cloudflare is optional and requires extra Caddy/Cloudflare TLS configuration.
-
----
-
-## 2. Prepare the VPS
+## Quick commands
 
 ```bash
-# SSH into the VPS
-ssh root@<VPS_IP>
+cp .env.production.example .env        # then fill private values; never commit
+php artisan key:generate --show        # put into APP_KEY=...
+docker compose config --quiet
+docker compose up --build -d
+docker compose exec -T app php artisan db:seed --force
+curl -fsS http://127.0.0.1:8080/up
 
-# Install Docker Engine and the Compose plugin
-curl -fsSL https://get.docker.com | sh
-systemctl enable --now docker
-
-# Verify
-docker compose version
+# Optional Cloudflare Tunnel after setting CLOUDFLARE_TUNNEL_TOKEN and route to http://app:80
+docker compose --profile tunnel up -d --build
 ```
 
-Open ports `80/tcp`, `443/tcp` and `443/udp` in your VPS provider firewall and in UFW if it is enabled:
+## Services
+
+| Service | Image/build | Exposure | Persistence |
+|---|---|---|---|
+| `app` | built from `Dockerfile` (`dunglas/frankenphp:1-php8.4` + pdo_pgsql/redis/etc) | `127.0.0.1:8080:80` only by default; Cloudflare route targets `app:80` | `storage_public` volume; app code baked in image |
+| `migrate` | same app image, `php artisan migrate --force --no-interaction` | none; one-shot `restart: "no"` | none |
+| `queue` | same app image, `php artisan queue:work --sleep=3 --tries=3 --max-time=3600` | none | uses Redis/DB |
+| `scheduler` | same app image, `php artisan schedule:work` | none | uses Redis/DB |
+| `postgres` | `postgres:17-alpine` | `127.0.0.1:5433:5432` loopback-only for local admin/tests; remove mapping on remote host if not needed | `postgres_data:/var/lib/postgresql/data` |
+| `redis` | `redis:7-alpine` with password + appendonly | internal Compose network | `redis_data:/data` |
+| `cloudflared` | `cloudflare/cloudflared:latest` (profile `tunnel`; pin digest after approved pull) | outbound connector only | none |
+
+`app` starts after `postgres`/`redis` are healthy and `migrate` completed. Docker build context excludes `.env`, tests, SQLite files, logs and dumps via `.dockerignore`.
+
+## Seed credentials
+
+Demo emails: `admin@aab.test` (Chief Engineer), `user@aab.test` (Technician), `viewer@aab.test` (Viewer). Synthetic demo passwords must be set as `DEMO_CHIEF_PASSWORD`, `DEMO_TECHNICIAN_PASSWORD`, `DEMO_VIEWER_PASSWORD` in untracked `.env` before `db:seed`; they are not published in this repository or report. Provide them to the lecturer only through the approved private channel.
+
+## PostgreSQL tests
+
+Create a separate empty test DB with the Compose user, then run host PHPUnit against the loopback port:
 
 ```bash
-ufw allow 80/tcp
-ufw allow 443/tcp
-ufw allow 443/udp
+docker compose up -d postgres redis
+docker compose exec -T postgres createdb -U <db-user> aab_cmms_test
+DB_CONNECTION=pgsql DB_HOST=127.0.0.1 DB_PORT=5433 DB_DATABASE=aab_cmms_test \
+DB_USERNAME=<db-user> DB_PASSWORD=<db-password> php artisan test --do-not-cache-result
 ```
 
-Do **not** expose MySQL (3306) or Redis (6379); the Compose stack keeps them on an internal network.
+Never use the marking/production database for tests. Last verified: 84 passed / 500 assertions on SQLite and PostgreSQL 17.
 
----
-
-## 3. Clone the repository
-
-The repository is private; use a GitHub deploy key or an access token.
+## Backup and restore
 
 ```bash
-mkdir -p /opt/aab-cmms
-git clone https://github.com/nurulluqman/CMMS_S79000.git /opt/aab-cmms
-cd /opt/aab-cmms
+scripts/postgres-backup.sh /secure/path/outside/volume
+scripts/verify-restore.sh
 ```
 
-For SSH (deploy key):
+`verify-restore.sh` restores into a separate empty database (`aab_cmms_restore_check`), compares counts/selected plan/work-order/stock values, verifies Laravel reads restored records and reverts its source marker. Dumps are untracked and must never be committed.
 
-```bash
-git clone git@github.com:nurulluqman/CMMS_S79000.git /opt/aab-cmms
-```
+## Current status / owner actions
 
----
-
-## 4. Configure environment
-
-```bash
-cp .env.production.example .env
-nano .env
-```
-
-Set these values:
-
-| Variable | What to set |
-|---|---|
-| `APP_URL` | `https://cmms.yourdomain.com` (no trailing slash) |
-| `APP_KEY` | Generated in the next step |
-| `DB_PASSWORD` | Long random password, e.g. output of `openssl rand -hex 24` |
-| `DB_ROOT_PASSWORD` | Different long random password |
-| `REDIS_PASSWORD` | Different long random password |
-| `MAIL_*` | Real SMTP credentials if password-reset emails should be delivered |
-| `TRUSTED_PROXIES` | Leave empty; set only if you put a proxy in front of Caddy |
-
-Generate strong secrets:
-
-```bash
-openssl rand -hex 24
-openssl rand -hex 24
-openssl rand -hex 24
-```
-
-Build the image once and generate `APP_KEY`:
-
-```bash
-docker compose build app
-docker compose run --rm --no-deps app php artisan key:generate --show
-```
-
-Copy the printed `base64:...` value into `APP_KEY=` in `.env`.
-
----
-
-## 5. Start the stack
-
-```bash
-docker compose up -d --build
-```
-
-Compose starts MySQL and Redis, waits until they are healthy, runs migrations, then starts the app, queue worker and scheduler. Caddy inside the app container requests an HTTPS certificate for the domain in `APP_URL`.
-
-Check status and logs:
-
-```bash
-docker compose ps
-docker compose logs -f app
-```
-
-Wait until `app` is healthy and the certificate is issued (can take 30–90 seconds on first boot).
-
-### Seed demo data (first deployment only)
-
-The database is empty until seeded. For the demo link, run once:
-
-```bash
-docker compose exec app php artisan db:seed --force
-```
-
-This creates the demo accounts (`admin@aab.test` / `Admin@12345`, `user@aab.test` / `User@12345`, etc.), demo assets and demo work orders.
-
-> For a real production system, do not keep the demo accounts. Change all passwords immediately, remove accounts you do not need, and use your own data.
-
----
-
-## 6. Verify
-
-From your laptop or the VPS:
-
-```bash
-curl -I https://cmms.yourdomain.com/login
-curl -I https://cmms.yourdomain.com/up
-```
-
-Both should return HTTP 200. Then open:
-
-```text
-https://cmms.yourdomain.com/login
-```
-
-The site now runs on the VPS and stays available when your laptop is off.
-
----
-
-## 7. Deploy updates
-
-```bash
-cd /opt/aab-cmms
-git pull --ff-only
-docker compose up -d --build
-docker compose ps
-```
-
-Compose rebuilds the image, reruns the one-shot `migrate` service, and restarts the app, queue and scheduler with the new code. MySQL, Redis, uploaded files and TLS certificates are kept in named volumes.
-
-Useful commands:
-
-```bash
-docker compose logs -f app          # web/app logs
-docker compose logs -f queue        # queue worker logs
-docker compose logs -f scheduler    # scheduler logs
-docker compose exec app php artisan about
-docker compose exec app php artisan optimize:clear
-docker compose restart app queue scheduler
-```
-
----
-
-## 8. Backups
-
-Database backup:
-
-```bash
-cd /opt/aab-cmms
-docker compose exec -T mysql sh -c \
-  'exec mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction --routines --triggers "$MYSQL_DATABASE"' \
-  > "backup-$(date +%Y%m%d-%H%M%S).sql"
-```
-
-Uploaded files backup:
-
-```bash
-docker run --rm \
-  -v aab-cmms_storage_public:/data:ro \
-  -v "$PWD":/backup \
-  alpine tar czf "/backup/storage-$(date +%Y%m%d-%H%M%S).tar.gz" -C /data .
-```
-
-Store backups off the VPS and schedule them with cron. The important persistent volumes are `aab-cmms_mysql_data`, `aab-cmms_storage_public`, `aab-cmms_caddy_data` and `aab-cmms_caddy_config`.
-
----
-
-## 9. Security checklist before sharing the link widely
-
-- [ ] `APP_ENV=production` and `APP_DEBUG=false` (defaults in `.env.production.example`)
-- [ ] HTTPS works; `APP_URL` starts with `https://`
-- [ ] Change all demo passwords; disable or delete unused demo accounts
-- [ ] Configure real SMTP for password resets
-- [ ] `DB_PASSWORD`, `DB_ROOT_PASSWORD`, `REDIS_PASSWORD`, `APP_KEY` are unique and secret
-- [ ] Only ports 80/443 are public; 3306 and 6379 are not published
-- [ ] Backups are scheduled and stored off-server
-- [ ] Keep the VPS and Docker image updated (`docker compose build --pull app` on redeploy)
-- [ ] Keep this document's `.env.production.example` free of real secrets (never commit `.env`)
-
----
-
-## 10. Troubleshooting
-
-### Certificate not issued
-
-- Confirm the domain's `A` record points to the VPS public IP.
-- Confirm ports 80 and 443 are open at the provider firewall and UFW.
-- If Cloudflare proxy (orange cloud) is enabled, switch it to DNS only (grey cloud) while Caddy issues the certificate, or configure a Cloudflare Origin Certificate separately.
-- Check logs: `docker compose logs app`.
-
-### Login redirects back to login / session does not persist
-
-- Make sure you are using `https://` (not the raw IP over HTTP). `SESSION_SECURE_COOKIE=true` means cookies are only sent over HTTPS.
-- Confirm `APP_URL` matches the URL in the browser exactly (no trailing slash).
-
-### Upload larger than 2 MB fails
-
-- The container's PHP config is `docker/php/cmms.ini` (uploads up to 12 MB, POST up to 16 MB). Rebuild after changing it: `docker compose up -d --build`.
-- Also check any CDN/proxy request-body limit if you add Cloudflare proxy later.
-
-### Rebuild after changing `.env`
-
-```bash
-docker compose up -d --force-recreate
-```
-
-### Reset demo database (destroys data)
-
-```bash
-docker compose exec app php artisan migrate:fresh --seed --force
-```
+- Preserved live link: `https://cmms-s79000.infinityfree.me/login` — unchanged; Level 4 release deployed 22 Dec 2026 after verified backup/reset, and browser-verified (`/up`, `/login`, Chief Engineer dashboard, `/.env` 404). See `INFINITYFREE.md` and `docs/testing/TEST_RUN_2026-12-22.md` §7.
+- Docker/PostgreSQL/Cloudflare Tunnel configuration verified locally; public Cloudflare student hostname still requires an owner-approved host, authorised hostname containing `S79000`, and tunnel token. See `docs/deployment/CLOUDFLARE_DEPLOYMENT.md`.
+- Rotate previously exposed credentials and clean Git history before public sharing if needed (see `docs/security/SECURITY.md`). Do not commit `.env`, dumps, logs or SQLite files.

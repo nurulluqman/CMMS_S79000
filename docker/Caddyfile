@@ -1,8 +1,11 @@
 {
 	frankenphp
+	auto_https off
 }
 
-{$APP_URL} {
+# Origin listens on plain HTTP port 80 inside the Compose network.
+# TLS/HTTPS is terminated at Cloudflare for the authorised student hostname.
+:80 {
 	root * /var/www/html/public
 	encode zstd gzip
 	php_server
