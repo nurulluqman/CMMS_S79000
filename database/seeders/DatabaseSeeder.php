@@ -38,8 +38,8 @@ class DatabaseSeeder extends Seeder
                 );
             };
 
-            // Organisation (fictional AAB Shipyard teaching scenario)
-            $yard = $lookup('yard', 'AAB', 'AAB Shipyard', ['description' => 'Fictional shipyard used for CMMS teaching']);
+            // Organisation (fictional MAN Shipyard teaching scenario)
+            $yard = $lookup('yard', 'AAB', 'MAN Shipyard', ['description' => 'Fictional shipyard used for CMMS teaching']);
             $maint = $lookup('department', 'MAINT', 'Maintenance', ['parent_id' => $yard->id]);
             $prod = $lookup('department', 'PROD', 'Production', ['parent_id' => $yard->id]);
             $fab = $lookup('department', 'FAB', 'Fabrication', ['parent_id' => $yard->id]);
@@ -142,8 +142,8 @@ class DatabaseSeeder extends Seeder
             $vessel = Vessel::updateOrCreate(
                 ['code' => 'AAB-TV-01'],
                 [
-                    'name' => 'MV AAB Cendekia',
-                    'description' => 'Fictional training vessel owned by AAB Shipyard; all demonstration data is synthetic.',
+                    'name' => 'MV MAN Cendekia',
+                    'description' => 'Fictional training vessel owned by MAN Shipyard; all demonstration data is synthetic.',
                 ]
             );
 
@@ -161,17 +161,17 @@ class DatabaseSeeder extends Seeder
 
             $users = [
                 [
-                    'name' => 'AAB Chief Engineer', 'email' => 'admin@aab.test',
+                    'name' => 'MAN Chief Engineer', 'email' => 'admin@aab.test',
                     'password' => $demoPasswords['chief'], 'role' => 'Chief Engineer',
                     'employee_no' => 'AAB-0001', 'department_id' => $maint->id,
                 ],
                 [
-                    'name' => 'AAB Technician', 'email' => 'user@aab.test',
+                    'name' => 'MAN Technician', 'email' => 'user@aab.test',
                     'password' => $demoPasswords['technician'], 'role' => 'Technician',
                     'employee_no' => 'AAB-0002', 'department_id' => $maint->id,
                 ],
                 [
-                    'name' => 'AAB Viewer', 'email' => 'viewer@aab.test',
+                    'name' => 'MAN Viewer', 'email' => 'viewer@aab.test',
                     'password' => $demoPasswords['viewer'], 'role' => 'Viewer',
                     'employee_no' => 'AAB-0003', 'department_id' => $maint->id,
                 ],
@@ -451,7 +451,7 @@ class DatabaseSeeder extends Seeder
                         'maintenance_plan_id' => $plan->id,
                         'active_plan_key' => $isActive ? $plan->id : null,
                         'title' => $data['title'],
-                        'description' => $data['title'].' — synthetic work order for the AAB Shipyard CMMS teaching scenario.',
+                        'description' => $data['title'].' — synthetic work order for the MAN Shipyard CMMS teaching scenario.',
                         'requested_by' => $chief->id,
                         'assigned_to' => $data['assigned']->id,
                         'supervisor_id' => $chief->id,
@@ -552,7 +552,7 @@ class DatabaseSeeder extends Seeder
 
             // Settings
             foreach ([
-                ['general', 'app_name', 'AAB Shipyard CMMS', 'string'],
+                ['general', 'app_name', 'MAN Shipyard CMMS', 'string'],
                 ['general', 'currency', 'MYR', 'string'],
                 ['general', 'timezone', 'Asia/Kuala_Lumpur', 'string'],
                 ['maintenance', 'work_order_prefix', 'WO', 'string'],

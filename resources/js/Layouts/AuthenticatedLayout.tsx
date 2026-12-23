@@ -166,7 +166,7 @@ function Sidebar({
                         </span>
                         <span>
                             <span className="block text-sm font-bold tracking-tight text-white">
-                                AAB Shipyard
+                                MAN Shipyard
                             </span>
                             <span className="block text-[10px] font-medium uppercase tracking-widest text-teal-300">
                                 CMMS
@@ -314,7 +314,7 @@ export default function AuthenticatedLayout({
                         </button>
                         <div>
                             <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
-                                AAB Shipyard
+                                MAN Shipyard
                             </p>
                             <h1 className="text-base font-bold text-slate-900">
                                 {activeLabel}
@@ -328,7 +328,7 @@ export default function AuthenticatedLayout({
                                 {auth.user?.name}
                             </p>
                             <p className="text-xs text-slate-600">
-                                {auth.user?.yard ?? 'AAB Shipyard'}
+                                {auth.user?.yard ?? 'MAN Shipyard'}
                                 {auth.user?.department
                                     ? ` · ${auth.user.department}`
                                     : ''}

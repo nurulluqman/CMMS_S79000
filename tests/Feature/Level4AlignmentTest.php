@@ -6,6 +6,7 @@ use App\Models\Asset;
 use App\Models\InventoryItem;
 use App\Models\Lookup;
 use App\Models\MaintenancePlan;
+use App\Models\Setting;
 use App\Models\User;
 use App\Models\Vessel;
 use App\Models\WorkOrder;
@@ -28,7 +29,9 @@ class Level4AlignmentTest extends TestCase
         $this->assertSame(['Chief Engineer', 'Technician', 'Viewer'], Role::orderBy('name')->pluck('name')->all());
         $this->assertSame(3, User::count());
         $this->assertSame(1, Vessel::count());
-        $this->assertSame('MV AAB Cendekia', Vessel::firstOrFail()->name);
+        $this->assertSame('MV MAN Cendekia', Vessel::firstOrFail()->name);
+        $this->assertSame('MAN Shipyard CMMS', Setting::get('app_name'));
+        $this->assertSame('MAN Shipyard', Lookup::where('type', 'yard')->where('code', 'AAB')->value('name'));
         $this->assertSame(10, Asset::count());
         $this->assertSame(10, Asset::where('vessel_id', Vessel::firstOrFail()->id)->count());
 
@@ -76,6 +79,51 @@ class Level4AlignmentTest extends TestCase
                 $this->assertSame($workOrder->maintenance_plan_id, $workOrder->active_plan_key);
             }
         }
+    }
+
+    public function test_rebrand_migration_updates_only_display_names_and_preserves_legacy_identifiers(): void
+    {
+        $setting = Setting::where('group', 'general')->where('key', 'app_name')->firstOrFail();
+        $setting->update(['value' => 'AAB Shipyard CMMS']);
+        $yard = Lookup::where('type', 'yard')->where('code', 'AAB')->firstOrFail();
+        $yard->update(['name' => 'AAB Shipyard']);
+        $vessel = Vessel::where('code', 'AAB-TV-01')->firstOrFail();
+        $vessel->update([
+            'name' => 'MV AAB Cendekia',
+            'description' => 'Fictional training vessel owned by AAB Shipyard; all demonstration data is synthetic.',
+        ]);
+        $userNames = [
+            'admin@aab.test' => 'AAB Chief Engineer',
+            'user@aab.test' => 'AAB Technician',
+            'viewer@aab.test' => 'AAB Viewer',
+        ];
+        foreach ($userNames as $email => $name) {
+            User::where('email', $email)->firstOrFail()->update(['name' => $name]);
+        }
+        $workOrder = WorkOrder::firstOrFail();
+        $workOrder->update(['description' => 'Legacy synthetic work order for the AAB Shipyard CMMS teaching scenario.']);
+
+        $migration = require database_path('migrations/2026_12_23_000001_rebrand_man_shipyard_display_names.php');
+        $migration->up();
+        $migration->up(); // Idempotent if a previously run migration is rechecked.
+
+        $this->assertSame('MAN Shipyard CMMS', Setting::get('app_name'));
+        $this->assertSame('AAB', $yard->fresh()->code);
+        $this->assertSame('MAN Shipyard', $yard->fresh()->name);
+        $this->assertSame('AAB-TV-01', $vessel->fresh()->code);
+        $this->assertSame('MV MAN Cendekia', $vessel->fresh()->name);
+        $this->assertSame('SN-AAB-001', Asset::where('code', 'AST-001')->value('serial_no'));
+        $this->assertSame(3, User::whereIn('email', array_keys($userNames))->count());
+        foreach ($userNames as $email => $name) {
+            $user = User::where('email', $email)->firstOrFail();
+            $expected = str_replace('AAB', 'MAN', $name);
+            $this->assertSame($expected, $user->name);
+            $this->assertStringStartsWith('AAB-', $user->employee_no);
+        }
+        $this->assertSame(
+            'Legacy synthetic work order for the MAN Shipyard CMMS teaching scenario.',
+            $workOrder->fresh()->description
+        );
     }
 
     public function test_seeded_due_states_demonstrate_due_overdue_not_due_and_incomplete_triggers(): void

@@ -21,7 +21,7 @@ class HandleInertiaRequests extends Middleware
 
         return [
             ...parent::share($request),
-            'appName' => Setting::get('app_name', 'AAB Shipyard CMMS'),
+            'appName' => Setting::get('app_name', 'MAN Shipyard CMMS'),
             'auth' => [
                 'user' => $user ? [
                     'id' => $user->id,

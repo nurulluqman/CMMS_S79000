@@ -69,7 +69,7 @@ export default function Login({
                             </span>
                             <div>
                                 <p className="text-lg font-bold tracking-tight text-white">
-                                    AAB Shipyard
+                                    MAN Shipyard
                                 </p>
                                 <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-teal-300">
                                     Computerised Maintenance
@@ -126,7 +126,7 @@ export default function Login({
 
                     <div className="relative z-10 border-t border-white/10 p-10 xl:p-14">
                         <p className="text-xs text-slate-300">
-                            © {new Date().getFullYear()} AAB Shipyard. Demo
+                            © {new Date().getFullYear()} MAN Shipyard. Demo
                             environment.
                         </p>
                     </div>
@@ -141,7 +141,7 @@ export default function Login({
                             </span>
                             <div>
                                 <p className="text-sm font-bold text-slate-900">
-                                    AAB Shipyard
+                                    MAN Shipyard
                                 </p>
                                 <p className="text-[10px] font-semibold uppercase tracking-widest text-teal-600">
                                     CMMS
@@ -153,7 +153,7 @@ export default function Login({
                             Sign in to your account
                         </h2>
                         <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                            Use your AAB Shipyard email and password to open the
+                            Use your MAN Shipyard email and password to open the
                             maintenance workspace.
                         </p>
 

@@ -1,4 +1,4 @@
-# Deployment reference — AAB Shipyard CMMS
+# Deployment reference — MAN Shipyard CMMS
 
 This file is a concise index. Full instructions and evidence:
 

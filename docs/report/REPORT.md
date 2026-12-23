@@ -1,19 +1,19 @@
-# AAB Shipyard CMMS — technical report
+# MAN Shipyard CMMS — technical report
 
 **Student:** S79000  
 **Course:** MNA4003 Individual Final Project, Semester 1 2026/2027  
-**Fictional vessel:** MV AAB Cendekia  
-**Release base / tag:** base `adf34e7`; released as `v1.0.0-level4` at `7d5a71bb98d168567837087c5a47fa92c5a3f3fb` on `git@github.com:nurulluqman/CMMS_S79000.git` `main` (22 December 2026). Verification batch recorded 22 December 2026 (Asia/Kuala_Lumpur). Follow-up hardening commit `280c283` (23 December 2026) adds closed-record/active-plan guards, accessibility labels, demo-email selector, clickable links and doc corrections; it is pushed to `main`, passes 88 tests / 537 assertions on SQLite and PostgreSQL 17 plus `npm run build`, and its files were deployed to InfinityFree on 23 Dec 2026 (89 files FTP size/hash verified; owner browser check of latest login panel pending; follow-up tag/final archive remain owner decisions).
+**Fictional vessel:** MV MAN Cendekia
+**Release base / tags:** base `adf34e7`; initial release tag `v1.0.0-level4` = `7d5a71bb98d168567837087c5a47fa92c5a3f3fb` (22 December 2026, `git@github.com:nurulluqman/CMMS_S79000.git` `main`); final verified tag `v1.1.0-level4` (23 December 2026) adds the follow-up hardening (`280c283`), UI/accessibility/readability polish, demo-email selector, clickable links and MAN display branding (`MAN Shipyard CMMS`, `MV MAN Cendekia`; legacy accounts/IDs unchanged). Final verification: SQLite and PostgreSQL 17 each **89 passed / 553 assertions**, `npm run build` PASS. Follow-up files were deployed to InfinityFree on 23 Dec 2026; final MAN display rebrand/migration live deployment is pending current FTP credentials (existing live page still shows prior AAB branding).
 
 > All operational data are synthetic demonstration data. Maintenance intervals and equipment descriptions are invented for teaching and do not represent a real vessel, manufacturer instruction, UMT vessel or class approval. No passwords or tokens are included in this report.
 
-**Live demo:** [AAB Shipyard CMMS — sign in](https://cmms-s79000.infinityfree.me/login)
+**Live demo:** [MAN Shipyard CMMS — sign in](https://cmms-s79000.infinityfree.me/login)
 
-**Synthetic demo accounts:** `admin@aab.test` (Chief Engineer), `user@aab.test` (Technician), `viewer@aab.test` (Viewer). Passwords are supplied privately through the approved submission channel; the login page lists the demo emails only and never displays passwords.
+**Synthetic demo accounts:** `admin@aab.test` (Chief Engineer), `user@aab.test` (Technician), `viewer@aab.test` (Viewer). Passwords are supplied privately through the approved submission channel; the login page lists the demo emails only and never displays passwords. Display branding is MAN Shipyard CMMS / MV MAN Cendekia; legacy `@aab.test` emails and AAB identifier codes are retained internally for compatibility.
 
 ## 1. Purpose and scope
 
-The project delivers a small but complete Ship CMMS for a fictional vessel, **MV AAB Cendekia**, with ten synthetic assets, eight maintenance plans, six seeded work orders and six spare items. It addresses the problem of coordinating planned maintenance, evidence-based work completion, spare usage and audit visibility across three different users without exposing administrative functions to read-only or field roles.
+The project delivers a small but complete Ship CMMS for a fictional vessel, **MV MAN Cendekia**, with ten synthetic assets, eight maintenance plans, six seeded work orders and six spare items. It addresses the problem of coordinating planned maintenance, evidence-based work completion, spare usage and audit visibility across three different users without exposing administrative functions to read-only or field roles.
 
 - **Chief Engineer:** owns plans, master data, assignments, review/return, closure, reports and audit; only this role may close a work order.
 - **Technician:** performs assigned work, records tasks/labour/spares and submits actual completion evidence; cannot close or administer.
@@ -104,11 +104,11 @@ Issuing three units when only two are available is rejected with no mutation of 
 
 | Suite | Result |
 |---|---|
-| SQLite in-memory full feature suite | **88 passed (537 assertions)** follow-up 23 Dec 2026; release `7d5a71b`: 84 passed (500 assertions) |
-| PostgreSQL 17 separate test database full suite | **88 passed (537 assertions)** follow-up 23 Dec 2026; release `7d5a71b`: 84 passed (500 assertions) |
-| Frontend `npm run build` (`tsc && vite build`) | PASS (latest follow-up 23 Dec 2026 after demo-email selector and clickable link updates, `✓ built in 6.92s`; release `7d5a71b` also PASS) |
+| SQLite in-memory full feature suite | **89 passed (553 assertions)** final tag `v1.1.0-level4` (23 Dec 2026); previous follow-up `280c283`: 88/537; release `7d5a71b`: 84/500 |
+| PostgreSQL 17 separate test database full suite | **89 passed (553 assertions)** final tag `v1.1.0-level4` (23 Dec 2026); previous follow-up `280c283`: 88/537; release `7d5a71b`: 84/500 |
+| Frontend `npm run build` (`tsc && vite build`) | PASS (final MAN rebrand 23 Dec 2026, `✓ built in 6.80s`; follow-up 23 Dec 2026 `✓ built in 6.92s`; release `7d5a71b` PASS) |
 
-Manual TC01–TC20 mapping plus follow-up HF-01a/HF-01b/HF-02 checks with expected vs observed and pass/fail status: `docs/testing/TEST_REGISTER.md`. Full run log including defects/corrections and raw key outputs: `docs/testing/TEST_RUN_2026-12-22.md` (§§1–8 release; §9 follow-up).
+Manual TC01–TC20 mapping plus follow-up HF-01a/HF-01b/HF-02 checks with expected vs observed and pass/fail status: `docs/testing/TEST_REGISTER.md`. Full run log including defects/corrections and raw key outputs: `docs/testing/TEST_RUN_2026-12-22.md` (§§1–8 release; §9–§10 follow-up/deploy; §11 MAN rebrand final).
 
 **Implemented areas:** role/seed alignment; calendar/meter/dual plan form and UI warnings; due scopes/dashboard/report consistency; server-enforced lifecycle UI/API; transactional closure/baseline/idempotency; duplicate-active prevention; maintenance-request Open creation/history; stock transaction/signed movement; meter-decrease rejection; CSV reports/exports; docs/evidence; Docker/PostgreSQL/Cloudflare config; backup/restore scripts. Follow-up hardening: direct mutating endpoints on `CLOSED` work orders return HTTP 409 (update, tasks, labour, parts, attachments, delete); plans with active `OPEN`/`IN_PROGRESS`/`SUBMITTED` work orders cannot be soft-deleted; clean-checkout key generation uses `openssl` without host `vendor/`; accessible form labels and icon-button labels added.
 
@@ -135,13 +135,13 @@ Manual TC01–TC20 mapping plus follow-up HF-01a/HF-01b/HF-02 checks with expect
 
 | Criterion | Evidence in release | Status / honest limitation |
 |---|---|---|
-| C1 Requirements & maritime relevance | Fictional MV AAB Cendekia; ten synthetic assets; stakeholder roles; scope/exclusions and assumptions justified; ISM/AMSA context; traceability in `REQUIREMENTS.md` | Strong evidence; intervals explicitly synthetic, no real vessel/approval. |
+| C1 Requirements & maritime relevance | Fictional MV MAN Cendekia; ten synthetic assets; stakeholder roles; scope/exclusions and assumptions justified; ISM/AMSA context; traceability in `REQUIREMENTS.md` | Strong evidence; intervals explicitly synthetic, no real vessel/approval. |
 | C2 Database design & integrity | ER diagram/migrations; uniqueness/FKs/checks; active-plan unique key; transactions/locking; closure baseline ownership; audit/stock ledger; PostgreSQL tests | Verified SQLite + PostgreSQL; rollover/correction workflow excluded/documented. |
 | C3 Core maintenance functions | Calendar/hours/dual OR due engine; missing-data handling; exact lifecycle; return reason; closure actuals/idempotency; closed-record 409 guard; stock/meter rules; request approval creates Open; dashboard/reports/UI | Automated + clean HTTP lifecycle verified; no reopen of closed orders. |
 | C4 AI workflow & judgment | `AGENTS.md`; reusable skill; two bounded roles; read-only MCP call evidence; six substantive decision records with template fields; real failures corrected; limitations | Genuine evidence; decisions rely on human review gate; live deployment pending. |
-| C5 Deployment & reproducibility | Docker Compose PostgreSQL 17/Redis/app/tunnel profile; multi-stage Dockerfile; clean setup; exact seed; persistence; restore scripts/evidence; deployment guide; preserved public link; vendor-independent key command | Local Docker/PostgreSQL/restore **verified**; preserved **InfinityFree public demo backed up, deployed and browser smoke-verified** on 22 Dec 2026; **public Cloudflare hostname not live** — Cloudflare hosting/DNS/token remains owner action for full TC20. |
+| C5 Deployment & reproducibility | Docker Compose PostgreSQL 17/Redis/app/tunnel profile; multi-stage Dockerfile; clean setup; exact seed; persistence; restore scripts/evidence; deployment guide; preserved public link; vendor-independent key command | Local Docker/PostgreSQL/restore **verified**; preserved **InfinityFree public demo backed up, deployed and browser smoke-verified** on 22 Dec 2026; final MAN rebrand live deploy/migration pending current FTP credentials; **public Cloudflare hostname not live** — Cloudflare hosting/DNS/token remains owner action for full TC20. |
 | C6 Security & robustness | Server role/ownership checks; Viewer read-only/Technician cannot close direct tests; closed-order immutability and active-plan delete guards; CSRF/hashing/validation; atomic transactions; least-privilege Compose; demo passwords moved to untracked env; rotation/redaction instructions | Code/secrets-in-current-tree improved; earlier history/leaked credentials still need owner rotation/history cleanup; no MFA. |
-| C7 Testing & verification evidence | 88 tests/537 assertions on SQLite + PostgreSQL (release 84/500); TC01–TC20 register expected vs observed; follow-up HF checks; defect corrections recorded; restore/persistence/clean HTTP evidence; live InfinityFree deployment result | TC01–TC19 + follow-up checks pass in reported environment; **TC20 partially verified** (InfinityFree live smoke PASS; Cloudflare hostname and full live per-role browser checks pending); screenshots/recording still owner-captured. |
+| C7 Testing & verification evidence | Final tag `v1.1.0-level4`: 89 tests/553 assertions on SQLite + PostgreSQL; TC01–TC20 register expected vs observed; HF checks and rebrand migration test; defect corrections recorded; restore/persistence/clean HTTP evidence; live InfinityFree deployment result | TC01–TC19 + HF/rebrand checks pass in reported environment; **TC20 partially verified** (InfinityFree live smoke PASS; MAN rebrand live deploy/migration and full live per-role browser checks pending; Cloudflare hostname pending); screenshots/recording still owner-captured. |
 | C8 Usability & documentation | README, `USER_GUIDE.md`, deployment/restore/security/requirements/model docs; responsive Inertia/React labels/validation now linked via `htmlFor`/`id` with hint/error `aria-describedby`; icon-only mobile/toast/modal controls have `aria-label`; clear due warnings/empty-state errors | Docs comprehensive and corrections applied (clean-checkout command, data-model checks, field naming); actual screenshot/recording package, mobile/keyboard capture and owner final review to add at submission. |
 | C9 Individual demonstration & explanation | Prepared 15-min script below; TC10/boundary repro; documented earlier corrections; user guide flow | Requires student to rehearse and explain personally; no recording fabricated. |
 

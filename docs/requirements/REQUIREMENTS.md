@@ -2,7 +2,7 @@
 
 ## 1. Fictional vessel and boundary (C1)
 
-**Vessel:** `MV AAB Cendekia` (identifier `AAB-TV-01`) — a wholly fictional training/maintenance vessel created for MNA4003. It does not represent an actual UMT vessel, real ship, manufacturer approval or classification-society maintenance plan.
+**Vessel:** `MV MAN Cendekia` (identifier `AAB-TV-01`) — a wholly fictional training/maintenance vessel created for MNA4003. It does not represent an actual UMT vessel, real ship, manufacturer approval or classification-society maintenance plan.
 
 **Illustrative machinery arrangement (synthetic):** two main-engine propulsion units, two reduction gearboxes, generator sets, bilge and fire pumps, steering hydraulic unit, sea-water cooling pump and compressed-air compressor. The ten seeded assets (`AST-001` … `AST-010`) have synthetic codes, subsystem/location fields, criticality and active service status. Running-hour meters are recorded only for rotating/metered assets; current meter readings and planned baselines are synthetic.
 

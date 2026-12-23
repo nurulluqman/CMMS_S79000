@@ -123,7 +123,7 @@ export default function Dashboard({
 
             <PageHeader
                 title={`Good day, ${auth.user?.name?.split(' ')[0] ?? 'there'}`}
-                description="Here is the current maintenance picture across AAB Shipyard."
+                description="Here is the current maintenance picture across MAN Shipyard."
                 actions={
                     <>
                         {can('maintenance_requests.create') && (

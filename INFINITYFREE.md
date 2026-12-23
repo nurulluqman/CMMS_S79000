@@ -25,6 +25,14 @@ The site runs on InfinityFree's servers, so the public link can stay online when
 - **Rollback:** restore the backed-up old `public/build/manifest.json` and any overwritten assets/controllers; old hashed assets remain on the server. No database rollback is required for this follow-up. The untracked backup folder contains the server `.env` and must never be committed or archived.
 - **Security action:** the FTP password supplied for this deployment was shared in chat; rotate it in the InfinityFree control panel/password manager now. The untracked `.env.deploy.local` helper was deleted after deployment.
 
+## MAN display rebrand — repository final, live deployment pending (23 December 2026)
+
+- **Final tag:** `v1.1.0-level4` changes UI/docs/report display branding to **MAN Shipyard CMMS** and **MV MAN Cendekia**. Legacy identifiers remain unchanged (`@aab.test` demo emails, `AAB-TV-01`, yard code `AAB`, `AAB-000x` employee numbers, `SN-AAB-xxx`, DB/container names `aab_cmms`/`aab-cmms`).
+- **Migration:** `2026_12_23_000001_rebrand_man_shipyard_display_names.php` updates existing seeded display strings only (`settings.app_name`, yard name, vessel name/description, seeded user display names by unchanged email, work-order descriptions). No schema or account/role change; no demo password change.
+- **Current live state:** existing live URL remains online with previously deployed release + follow-up files; it still shows prior AAB display branding and has not been migrated. No live backup/database/file was altered during this repository finalization.
+- **To deploy after owner supplies current private FTP credentials:** back up changed live files and DB first; upload rebuilt `public/build/`, changed app code/files (including new migration), preserve server `.env`/`.htaccess`/`vendor`; run only the new display-only migration (do not reset/seed live data); verify `/up`, `/login` text and dashboard show MAN branding, legacy demo emails still work, and `/.env` still 404. Keep credentials private and remove temporary helper after deployment.
+- **Still owner actions:** provide/rotate current FTP credentials, deploy + run the display migration, record the 15-minute video, sign the declaration and submit.
+
 ## How this deployment is structured
 
 ```text

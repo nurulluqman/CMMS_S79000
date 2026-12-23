@@ -36,7 +36,7 @@ export default function ResetPassword({
                 Choose a new password
             </h1>
             <p className="mt-2 mb-5 text-sm text-slate-600">
-                Use at least eight characters and keep it unique to your AAB
+                Use at least eight characters and keep it unique to your MAN
                 account.
             </p>
 

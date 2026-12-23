@@ -1,18 +1,20 @@
-# AAB Shipyard CMMS — MNA4003 Individual Final Project
+# MAN Shipyard CMMS — MNA4003 Individual Final Project
 
 **Student:** S79000  
-**Fictional vessel:** MV AAB Cendekia (`AAB-TV-01`)  
-**Application:** AAB Shipyard CMMS — an AI-assisted Ship Computerized Maintenance Management System built with Laravel 12, Inertia/React, PostgreSQL 17 and Docker.
+**Fictional vessel:** MV MAN Cendekia (`AAB-TV-01`)
+**Application:** MAN Shipyard CMMS — an AI-assisted Ship Computerized Maintenance Management System built with Laravel 12, Inertia/React, PostgreSQL 17 and Docker.
+
+> **Display branding (23 December 2026):** the UI, report and docs use **MAN Shipyard CMMS** and the fictional vessel **MV MAN Cendekia**. Legacy internal identifiers remain unchanged for live-data compatibility: synthetic demo emails `*@aab.test`, vessel code `AAB-TV-01`, yard code `AAB`, employee numbers `AAB-000x`, asset serials `SN-AAB-xxx`, and database/container names `aab_cmms`/`aab-cmms`.
 
 > All vessel, asset, meter, work-order, spare and user records are **synthetic teaching data**. Nothing represents a real vessel, UMT vessel, manufacturer approval, real serial number or classification-society maintenance instruction.
 
 ## Live and local addresses
 
-**Open live demo directly:** [AAB Shipyard CMMS — sign in](https://cmms-s79000.infinityfree.me/login)
+**Open live demo directly:** [MAN Shipyard CMMS — sign in](https://cmms-s79000.infinityfree.me/login)
 
 | Purpose | URL | Technology | Status |
 |---|---|---|---|
-| Preserved public demo link | [https://cmms-s79000.infinityfree.me/login](https://cmms-s79000.infinityfree.me/login) | InfinityFree shared hosting + MySQL/MariaDB | URL preserved unchanged; **Level 4 release deployed and browser-verified 22 Dec 2026** (`/up`, `/login`, Chief Engineer dashboard, `/.env` 404). **Follow-up commit `280c283` files deployed 23 Dec 2026** (89 files size/hash verified via FTP; owner browser check of the latest login panel pending). See `INFINITYFREE.md` and test run §7/§10. |
+| Preserved public demo link | [https://cmms-s79000.infinityfree.me/login](https://cmms-s79000.infinityfree.me/login) | InfinityFree shared hosting + MySQL/MariaDB | URL preserved unchanged; **Level 4 release deployed and browser-verified 22 Dec 2026** (`/up`, `/login`, Chief Engineer dashboard, `/.env` 404). **Follow-up commit `280c283` files deployed 23 Dec 2026** (89 files size/hash verified via FTP; owner browser check of the latest login panel pending). **Final tag `v1.1.0-level4` adds MAN display branding; live redeploy/migration is pending current FTP credentials, so the existing live page still shows prior AAB branding.** See `INFINITYFREE.md` and test run §7/§10–§11. |
 | Local Docker/PostgreSQL origin | [http://127.0.0.1:8080/login](http://127.0.0.1:8080/login) | Docker Compose: FrankenPHP/Caddy + PostgreSQL 17 + Redis 7 | Verified in clean setup on 22 Dec 2026. |
 | Required public origin path | `https://s79000-cmms.<authorised-domain>/login` (placeholder) | Cloudflare Tunnel (`--profile tunnel`) → `http://app:80` | Configuration/documentation prepared; **not live** until owner supplies approved host, authorised student hostname and tunnel token. See `docs/deployment/CLOUDFLARE_DEPLOYMENT.md`. |
 
@@ -135,7 +137,7 @@ php artisan serve
 ## Test execution
 
 ```bash
-# SQLite in-memory full suite (88 tests / 537 assertions in the 23 Dec 2026 follow-up)
+# SQLite in-memory full suite (89 tests / 553 assertions in final tag v1.1.0-level4, 23 Dec 2026)
 php artisan test --do-not-cache-result
 ```
 
@@ -151,7 +153,7 @@ DB_DATABASE=aab_cmms_test DB_USERNAME="$DB_USERNAME" DB_PASSWORD="$DB_PASSWORD" 
 php artisan test --do-not-cache-result
 ```
 
-(Use values from your untracked `.env`; the example uses default Compose names only if configured.) Release `7d5a71b`: **84 passed (500 assertions)** on SQLite and **84 passed (500 assertions)** on PostgreSQL 17. Follow-up hardening commit `280c283` (23 Dec 2026): **88 passed (537 assertions)** on both SQLite and PostgreSQL 17 — new closed-work-order immutability and active-plan deletion guards. See mapping to manual TC01–TC20 plus follow-up checks in `docs/testing/TEST_REGISTER.md` and commands/results in `docs/testing/TEST_RUN_2026-12-22.md` (including §9).
+(Use values from your untracked `.env`; the example uses default Compose names only if configured.) Final tag `v1.1.0-level4` (23 Dec 2026): **89 passed (553 assertions)** on both SQLite and PostgreSQL 17 — adds the MAN display-branding migration test on top of follow-up `280c283` (**88 passed / 537 assertions**) and release `7d5a71b` (**84 passed / 500 assertions**). See mapping to manual TC01–TC20 plus follow-up checks in `docs/testing/TEST_REGISTER.md` and commands/results in `docs/testing/TEST_RUN_2026-12-22.md` (§§1–11).
 
 ## Key project documentation
 

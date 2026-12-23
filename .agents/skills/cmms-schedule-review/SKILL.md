@@ -1,6 +1,6 @@
 ---
 name: cmms-schedule-review
-description: Review maintenance due logic after schedule, plan, meter or closure changes in the AAB Shipyard CMMS.
+description: Review maintenance due logic after schedule, plan, meter or closure changes in the MAN Shipyard CMMS.
 ---
 
 # CMMS schedule review

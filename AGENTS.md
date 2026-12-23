@@ -1,8 +1,9 @@
-# Project guidance — AAB Shipyard CMMS (MNA4003)
+# Project guidance — MAN Shipyard CMMS (MNA4003)
 
 Build and maintain the MNA4003 fictional-vessel CMMS for student **S79000**.
 
-- **Fictional vessel:** MV AAB Cendekia (one vessel, ten synthetic assets, eight plans: 3 calendar, 3 running-hour, 2 dual).
+- **Fictional vessel:** MV MAN Cendekia (one vessel, ten synthetic assets, eight plans: 3 calendar, 3 running-hour, 2 dual).
+- **Display branding vs identifiers:** UI/docs/report use `MAN Shipyard CMMS` and `MV MAN Cendekia`; legacy synthetic identifiers remain `@aab.test` demo emails, `AAB-TV-01`, yard code `AAB`, `AAB-000x`, `SN-AAB-xxx` and `aab_cmms`/`aab-cmms` database/container names. Do not rename those identifiers without an owner-approved migration and live-data plan.
 - **Application roles only:** `Chief Engineer`, `Technician`, `Viewer`.
 - **Work-order lifecycle only:** `OPEN` → `IN_PROGRESS` → `SUBMITTED` → `CLOSED` (displayed as Open, In progress, Submitted, Closed).
 - **Timezone:** `Asia/Kuala_Lumpur`. Calendar due date = last completion date + interval days; running-hour due threshold = last meter + interval hours; dual plan due when **calendar OR hours** reaches threshold. Equality is **Due**; beyond it is **Overdue**. Missing baseline is never zero. A missing current meter makes the hours check **Incomplete** but preserves an already due/overdue calendar result.

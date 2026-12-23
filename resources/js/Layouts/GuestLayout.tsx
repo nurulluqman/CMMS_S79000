@@ -18,7 +18,7 @@ export default function Guest({ children }: PropsWithChildren) {
                     </span>
                     <span className="text-left">
                         <span className="block text-lg font-bold tracking-tight text-white">
-                            AAB Shipyard
+                            MAN Shipyard
                         </span>
                         <span className="block text-[11px] font-semibold uppercase tracking-[0.25em] text-teal-300">
                             Computerised Maintenance
@@ -39,7 +39,7 @@ export default function Guest({ children }: PropsWithChildren) {
 
                 <p className="mt-4 flex items-center justify-center gap-2 text-center text-xs text-slate-500">
                     <ShieldCheck className="h-3.5 w-3.5" />
-                    Authorised AAB Shipyard personnel only
+                    Authorised MAN Shipyard personnel only
                 </p>
             </div>
         </div>
