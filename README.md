@@ -12,7 +12,7 @@
 
 | Purpose | URL | Technology | Status |
 |---|---|---|---|
-| Preserved public demo link | [https://cmms-s79000.infinityfree.me/login](https://cmms-s79000.infinityfree.me/login) | InfinityFree shared hosting + MySQL/MariaDB | URL preserved unchanged; **Level 4 release deployed and browser-verified 22 Dec 2026** (`/up`, `/login`, Chief Engineer dashboard, `/.env` 404). See `INFINITYFREE.md` and test run §7. |
+| Preserved public demo link | [https://cmms-s79000.infinityfree.me/login](https://cmms-s79000.infinityfree.me/login) | InfinityFree shared hosting + MySQL/MariaDB | URL preserved unchanged; **Level 4 release deployed and browser-verified 22 Dec 2026** (`/up`, `/login`, Chief Engineer dashboard, `/.env` 404). **Follow-up commit `280c283` files deployed 23 Dec 2026** (89 files size/hash verified via FTP; owner browser check of the latest login panel pending). See `INFINITYFREE.md` and test run §7/§10. |
 | Local Docker/PostgreSQL origin | [http://127.0.0.1:8080/login](http://127.0.0.1:8080/login) | Docker Compose: FrankenPHP/Caddy + PostgreSQL 17 + Redis 7 | Verified in clean setup on 22 Dec 2026. |
 | Required public origin path | `https://s79000-cmms.<authorised-domain>/login` (placeholder) | Cloudflare Tunnel (`--profile tunnel`) → `http://app:80` | Configuration/documentation prepared; **not live** until owner supplies approved host, authorised student hostname and tunnel token. See `docs/deployment/CLOUDFLARE_DEPLOYMENT.md`. |
 

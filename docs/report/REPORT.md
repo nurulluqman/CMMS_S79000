@@ -3,7 +3,7 @@
 **Student:** S79000  
 **Course:** MNA4003 Individual Final Project, Semester 1 2026/2027  
 **Fictional vessel:** MV AAB Cendekia  
-**Release base / tag:** base `adf34e7`; released as `v1.0.0-level4` at `7d5a71bb98d168567837087c5a47fa92c5a3f3fb` on `git@github.com:nurulluqman/CMMS_S79000.git` `main` (22 December 2026). Verification batch recorded 22 December 2026 (Asia/Kuala_Lumpur). Follow-up hardening commit `280c283` (23 December 2026) adds closed-record/active-plan guards, accessibility labels, demo-email selector, clickable links and doc corrections; it is pushed to `main` and passes 88 tests / 537 assertions on SQLite and PostgreSQL 17 plus `npm run build` (follow-up tag/final archive remain owner decisions).
+**Release base / tag:** base `adf34e7`; released as `v1.0.0-level4` at `7d5a71bb98d168567837087c5a47fa92c5a3f3fb` on `git@github.com:nurulluqman/CMMS_S79000.git` `main` (22 December 2026). Verification batch recorded 22 December 2026 (Asia/Kuala_Lumpur). Follow-up hardening commit `280c283` (23 December 2026) adds closed-record/active-plan guards, accessibility labels, demo-email selector, clickable links and doc corrections; it is pushed to `main`, passes 88 tests / 537 assertions on SQLite and PostgreSQL 17 plus `npm run build`, and its files were deployed to InfinityFree on 23 Dec 2026 (89 files FTP size/hash verified; owner browser check of latest login panel pending; follow-up tag/final archive remain owner decisions).
 
 > All operational data are synthetic demonstration data. Maintenance intervals and equipment descriptions are invented for teaching and do not represent a real vessel, manufacturer instruction, UMT vessel or class approval. No passwords or tokens are included in this report.
 

@@ -187,7 +187,7 @@ I confirm that this submission represents my individual work and understanding. 
 - **Student name and ID:** S79000 (owner to sign/date electronically as instructed).
 - **Signature or approved electronic declaration and date:** ____________________ (owner/student to complete at submission).
 - **Assessment reference and final commit SHA:** FE-MNA4003-S12026-2027; base `adf34e7`; release tag `v1.0.0-level4` = `7d5a71bb98d168567837087c5a47fa92c5a3f3fb` (pushed 22 Dec 2026); follow-up commit `280c283` 23 Dec 2026 (SQLite + PostgreSQL each 88 passed/537 assertions). Owner to decide follow-up tag and final submission archive/checksum.
-- **Note on unverified items:** TC20 partially verified — InfinityFree public host live smoke PASS on 22 Dec 2026 (owner browser; `/up`, `/login`, Chief Engineer dashboard, `/.env` 404); Cloudflare public hostname/tunnel credential pending owner; live per-role screenshots/recording and credential rotation remain owner actions. These are explicitly declared, not hidden.
+- **Note on unverified items:** TC20 partially verified — InfinityFree public host live smoke PASS on 22 Dec 2026 (owner browser; `/up`, `/login`, Chief Engineer dashboard, `/.env` 404); follow-up commit `280c283` files deployed 23 Dec 2026 and FTP size/hash verified, with owner browser confirmation of the new login panel pending; Cloudflare public hostname/tunnel credential pending owner; live per-role screenshots/recording and credential rotation remain owner actions. These are explicitly declared, not hidden.
 
 | Deliverable | File or URL | Rubric link | Status in this package |
 |---|---|---|---|

@@ -16,6 +16,15 @@ The site runs on InfinityFree's servers, so the public link can stay online when
 
 > Credentials (FTP/account password, MySQL password, `APP_KEY`, demo passwords) are **not** stored in this repository. Keep them in the hosting control panel/password manager and server-side `.env` only. If previously shared in chat/docs, rotate them; deleting a tracked file does not erase Git history.
 
+## Follow-up deployment — 23 December 2026
+
+- **Scope:** follow-up commit `280c283` (docs sync `2b4e943`) — closed-work-order/active-plan server guards, UI readability polish, click-to-fill demo-account email panel on Login, and clickable README/docs links. **No database migration, seed, schema, live database, server `.env` or `.htaccess` was changed; no data reset was performed.**
+- **Private pre-deploy backup:** untracked `backups/infinityfree-followup-2026-12-23/` contains the server `.env` (1014 bytes), `.htaccess` (105 bytes) and all 20 previously existing target files that would be overwritten (22 files total, SHA-256 manifest `backup-existing-files.json`). The prior 22 Dec full database export/file backup remains retained privately.
+- **Upload:** 89 files via FTP: 70 `public/build/` files (manifest + rebuilt assets), 2 PHP controllers (`WorkOrderController.php`, `MaintenancePlanController.php`) and 17 `resources/js/` source files. Build assets were uploaded before `public/build/manifest.json` (uploaded last); old hashed assets were left in place for rollback. No `vendor/`, tests, `.env` or `.htaccess` was uploaded.
+- **Verification:** all 89 remote file sizes matched local files after repair of an initial FTP batch that left 29 files at zero bytes (those 29 were re-uploaded). SHA-256 was re-checked against remote bytes for `public/build/manifest.json`, `app/Http/Controllers/WorkOrderController.php` and `public/build/assets/Login-DcceITdQ.js`. Agent HTTPS fetch from WSL still hit InfinityFree TLS EOF/challenge filtering, so **owner browser confirmation of the latest `/login` panel is pending and authoritative**.
+- **Rollback:** restore the backed-up old `public/build/manifest.json` and any overwritten assets/controllers; old hashed assets remain on the server. No database rollback is required for this follow-up. The untracked backup folder contains the server `.env` and must never be committed or archived.
+- **Security action:** the FTP password supplied for this deployment was shared in chat; rotate it in the InfinityFree control panel/password manager now. The untracked `.env.deploy.local` helper was deleted after deployment.
+
 ## How this deployment is structured
 
 ```text
