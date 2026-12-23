@@ -14,7 +14,7 @@
 
 | Purpose | URL | Technology | Status |
 |---|---|---|---|
-| Preserved public demo link | [https://cmms-s79000.infinityfree.me/login](https://cmms-s79000.infinityfree.me/login) | InfinityFree shared hosting + MySQL/MariaDB | URL preserved unchanged; **Level 4 release deployed and browser-verified 22 Dec 2026** (`/up`, `/login`, Chief Engineer dashboard, `/.env` 404). **Follow-up commit `280c283` files deployed 23 Dec 2026** (89 files size/hash verified via FTP; owner browser check of the latest login panel pending). **Final tag `v1.1.0-level4` adds MAN display branding; live redeploy/migration is pending current FTP credentials, so the existing live page still shows prior AAB branding.** See `INFINITYFREE.md` and test run §7/§10–§11. |
+| Preserved public demo link | [https://cmms-s79000.infinityfree.me/login](https://cmms-s79000.infinityfree.me/login) | InfinityFree shared hosting + MySQL/MariaDB | URL preserved unchanged; **Level 4 release deployed and browser-verified 22 Dec 2026** (`/up`, `/login`, Chief Engineer dashboard, `/.env` 404). **Follow-up `280c283` deployed 23 Dec 2026** (89 files size/hash verified). **Final tag `v1.1.1-level4` MAN branding + display-only migration deployed live 23 Dec 2026** (73 files size/key-hash verified; migration DONE; external reader confirms MAN on `/up` and `/login`; owner browser email-button/role check pending). See `INFINITYFREE.md` and test run §7/§10–§11. |
 | Local Docker/PostgreSQL origin | [http://127.0.0.1:8080/login](http://127.0.0.1:8080/login) | Docker Compose: FrankenPHP/Caddy + PostgreSQL 17 + Redis 7 | Verified in clean setup on 22 Dec 2026. |
 | Required public origin path | `https://s79000-cmms.<authorised-domain>/login` (placeholder) | Cloudflare Tunnel (`--profile tunnel`) → `http://app:80` | Configuration/documentation prepared; **not live** until owner supplies approved host, authorised student hostname and tunnel token. See `docs/deployment/CLOUDFLARE_DEPLOYMENT.md`. |
 
@@ -137,7 +137,7 @@ php artisan serve
 ## Test execution
 
 ```bash
-# SQLite in-memory full suite (89 tests / 553 assertions in final tag v1.1.0-level4, 23 Dec 2026)
+# SQLite in-memory full suite (89 tests / 553 assertions in final tag v1.1.1-level4, 23 Dec 2026)
 php artisan test --do-not-cache-result
 ```
 
@@ -153,7 +153,7 @@ DB_DATABASE=aab_cmms_test DB_USERNAME="$DB_USERNAME" DB_PASSWORD="$DB_PASSWORD" 
 php artisan test --do-not-cache-result
 ```
 
-(Use values from your untracked `.env`; the example uses default Compose names only if configured.) Final tag `v1.1.0-level4` (23 Dec 2026): **89 passed (553 assertions)** on both SQLite and PostgreSQL 17 — adds the MAN display-branding migration test on top of follow-up `280c283` (**88 passed / 537 assertions**) and release `7d5a71b` (**84 passed / 500 assertions**). See mapping to manual TC01–TC20 plus follow-up checks in `docs/testing/TEST_REGISTER.md` and commands/results in `docs/testing/TEST_RUN_2026-12-22.md` (§§1–11).
+(Use values from your untracked `.env`; the example uses default Compose names only if configured.) Final tag `v1.1.1-level4` (23 Dec 2026): **89 passed (553 assertions)** on both SQLite and PostgreSQL 17 — adds the MAN display-branding migration test on top of follow-up `280c283` (**88 passed / 537 assertions**) and release `7d5a71b` (**84 passed / 500 assertions**). See mapping to manual TC01–TC20 plus follow-up checks in `docs/testing/TEST_REGISTER.md` and commands/results in `docs/testing/TEST_RUN_2026-12-22.md` (§§1–11).
 
 ## Key project documentation
 

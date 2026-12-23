@@ -148,7 +148,7 @@ The live diagram source is above; the canonical schema is defined by the committ
 | Environment | Database | Purpose |
 |---|---|---|
 | Docker Compose origin stack (primary Level 4 path) | PostgreSQL 17 (`postgres:17-alpine`) | Production-equivalent reproducible schema/tests; private network; persistent `postgres_data` volume. |
-| Test suite locally | PostgreSQL 17 test database and SQLite in-memory | Initial release `7d5a71b`: 84/500 each; follow-up 23 Dec 2026: 88/537 each; final tag `v1.1.0-level4` (23 Dec 2026, MAN display rebrand migration test): **89 passed / 553 assertions** each. |
-| Public demo link | InfinityFree MySQL/MariaDB shared hosting | Preserved existing link; Level 4 release deployed 22 Dec 2026 after backup/reset; not the PostgreSQL requirement path. |
+| Test suite locally | PostgreSQL 17 test database and SQLite in-memory | Initial release `7d5a71b`: 84/500 each; follow-up 23 Dec 2026: 88/537 each; final tag `v1.1.1-level4` (23 Dec 2026, MAN display rebrand migration test): **89 passed / 553 assertions** each. |
+| Public demo link | InfinityFree MySQL/MariaDB shared hosting | Preserved existing link; Level 4 release deployed 22 Dec 2026 after backup/reset; follow-up and MAN display rebrand/migration deployed 23 Dec 2026 (external reader confirms MAN `/up`/`/login`; owner browser role check pending); not the PostgreSQL requirement path. |
 
 PostgreSQL-specific raw expressions in `MaintenancePlan::scopeDue()` and migration check-constraint paths were verified by running the full feature suite against PostgreSQL 17, including due scope, dual counts, closure, duplicate active order, stock and viewer/technician permission tests.

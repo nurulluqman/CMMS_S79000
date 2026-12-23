@@ -6,7 +6,7 @@ This guide is written for the three application roles and for a marker/owner set
 
 Open the login page for the environment you are using:
 
-- **Live demo (click to open):** [MAN Shipyard CMMS — sign in](https://cmms-s79000.infinityfree.me/login) — preserved; Level 4 deployed and browser-verified 22 Dec 2026.
+- **Live demo (click to open):** [MAN Shipyard CMMS — sign in](https://cmms-s79000.infinityfree.me/login) — preserved; Level 4 deployed and browser-verified 22 Dec 2026; MAN display rebrand + display-only migration deployed 23 Dec 2026.
 - Local Docker/PostgreSQL origin: [http://127.0.0.1:8080/login](http://127.0.0.1:8080/login)
 
 Synthetic accounts (the login page also lists these as click-to-fill email buttons). Display branding is MAN Shipyard CMMS / MV MAN Cendekia; `@aab.test` emails and AAB identifier codes are legacy synthetic identifiers retained for compatibility:
